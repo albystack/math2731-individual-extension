@@ -1,4 +1,4 @@
-.DS_Store
-Rplots.pdf
-Rplot.pdf
-results/
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
