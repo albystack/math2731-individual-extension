@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="description" content="A short tap experiment for Alberto’s computational maths project. Eight rounds, twenty drops each.">
+<title>Scatter · A dot experiment</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--fg:#132f30;--muted:#49615f;--teal:#006658;--green:#005349;--line:#d4ddd5;--accent:#af4427;--bg:#f8f7f1;--serif:Georgia,'Times New Roman',serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,summary{font:inherit;touch-action:manipulation;cursor:pointer;color:inherit}
+[hidden]{display:none!important}button{border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+body{padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header,main{max-width:500px;margin:0 auto}
+header,.row,.brand,.primary,.secondary,.meta,.icon-text,.foot{display:flex;align-items:center}
+header,.row,.foot{justify-content:space-between;gap:10px}
+header{height:76px;border-bottom:1px solid var(--line)}
+.brand{gap:9px;font:700 27px var(--serif);letter-spacing:-1px}
+.brand svg{width:32px;height:33px}
+.kicker{font-size:11px;line-height:1.4;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--teal)}
+p{margin:0}b,strong{font-weight:650}
+h1{font:normal clamp(44px,11vw,64px)/1.03 var(--serif);letter-spacing:-.047em;margin:0 0 17px;text-wrap:balance}
+em{color:var(--teal)}#launch .lead{margin-bottom:12px} #launch p{overflow-wrap:anywhere} #advice{margin:10px 0;color:var(--accent)} #advice:empty{display:none} h2{font:normal 31px/1.1 var(--serif);letter-spacing:-.035em;margin:0}
+#launch,#intro,#finish{padding:clamp(24px,5.2vh,59px) 0 0}
+.lead{font-size:18px;line-height:1.45;letter-spacing:-.012em;color:#263f40;text-wrap:pretty}
+small,.small{display:block;font-size:14px;line-height:1.48;color:var(--muted)}
+.meta{gap:10px;color:var(--teal);font-weight:600;font-size:14px;margin:22px 0 17px}
+.meta i{height:3px;width:3px;border-radius:50%;background:var(--teal)}
+.note{padding:16px 0;border-block:1px solid var(--line);margin:0 0 18px}
+.note p+p{margin-top:9px}
+details{font-size:14px;color:var(--muted)}
+summary{color:var(--teal);font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:10px}
+summary::-webkit-details-marker{display:none}summary::after{content:'+';font-weight:400;font-size:23px}
+details[open] summary::after{content:'−'}details[open] summary{margin-bottom:7px}
+.note details{margin:6px 0 -5px}
+.check{display:flex;align-items:flex-start;gap:12px;cursor:pointer;font-size:15px;line-height:1.45}
+.check input{appearance:auto;width:23px;height:23px;accent-color:var(--teal);flex:none;margin:1px 0}
+.primary,.secondary{width:100%;border-radius:13px;min-height:55px;font-size:17px;font-weight:600;letter-spacing:-.01em;justify-content:center;gap:12px;margin-top:19px;padding:10px 15px;transition:background .14s}
+.primary{background:var(--teal);color:white}.primary:disabled{background:#d6e3da;color:#4e6561;cursor:default}
+.primary:active:not(:disabled){background:#003d35}
+.secondary{margin-top:10px;border:1px solid #94aaa3;color:var(--green);background:transparent}
+.primary svg,.secondary svg{width:21px;height:21px}
+.caption{text-align:center;font-size:13px;line-height:1.5;color:var(--muted);margin-top:13px}
+#trial{padding-top:22px}
+.count{display:flex;align-items:baseline;gap:5px;color:var(--muted);font-size:16px;font-variant-numeric:tabular-nums}
+.count b{font-size:26px;color:var(--teal);letter-spacing:-1px}
+#progress{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:12px 0 20px}
+#progress span{height:5px;border-radius:10px;background:#dae1db;overflow:hidden}#progress i{height:100%;background:var(--teal);display:block}
+.icon-text{gap:8px;font-weight:600;color:var(--teal);font-size:15px;line-height:1.3;min-height:22px}
+.icon-text svg{width:20px;height:20px;flex:none}
+#board{display:block;position:relative;width:min(100%,max(220px,calc(100vh - 310px)));width:min(100%,max(220px,calc(100svh - 310px - env(safe-area-inset-bottom) - env(safe-area-inset-top))));aspect-ratio:1;margin:14px auto;background:white;outline:1px solid #8ca09a;border-radius:1px;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:crosshair}
+#board span{display:block;pointer-events:none;background:var(--teal);border-radius:100%;position:absolute;width:2%;height:2%;transform:translate(-50%,-50%)}
+#board.finished{cursor:default}
+#under{min-height:58px;display:grid;align-items:center}
+#under>*{grid-area:1/1;margin:0}
+#hint{text-align:center;color:var(--muted);font-size:15px}
+#hint strong{display:block;color:var(--fg);font-size:16px;margin-bottom:2px}
+#hint span{font-size:13px}
+.foot{margin-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.link{font-weight:600;color:var(--teal);min-height:44px;padding:0 3px}
+.danger{color:#994223}
+.file{display:flex;gap:14px;align-items:center;background:#e6f0e9;padding:15px 13px;border-radius:12px;margin:22px 0 16px;font-size:15px}
+.file svg{width:32px;height:40px;flex:none}.file strong{display:block;font-size:14px;font-variant-numeric:tabular-nums;word-break:break-all}
+#finish h1{font-size:clamp(41px,10vw,55px)}
+#status{margin-top:12px;color:var(--teal);font-size:14px;font-weight:600}
+#status:empty{display:none}
+#view{margin:14px 0 2px;padding:4px 0;border-top:1px solid var(--line)}
+textarea{width:100%;height:124px;margin-top:10px;padding:10px;border-radius:8px;border:1px solid #b9c6c2;resize:vertical;font:16px monospace;color:var(--fg);white-space:pre}
+#storage{margin:10px 0;color:var(--accent);text-align:center}
+#resume{padding-top:38px}
+#resume p{margin:15px 0}
+#eraseBox{padding:16px;border:1px solid #d5af9b;background:#fff8ef;border-radius:10px;margin-top:10px}
+#eraseBox .row{margin-top:8px}
+@media(max-height:750px){
+ header{height:60px}.brand{font-size:25px}
+ #intro,#finish{padding-top:24px}#intro h1{font-size:43px;margin-bottom:12px}.lead{font-size:16px}.meta{margin:17px 0 14px}
+ .note{padding:12px 0;margin-bottom:14px}#trial{padding-top:12px}#progress{margin:9px 0 15px}
+ #board{width:min(100%,max(210px,calc(100svh - 259px - env(safe-area-inset-bottom) - env(safe-area-inset-top))))}
+ .foot{margin-top:8px}
+}
+@media(max-width:370px){body{padding-inline:15px}.meta{font-size:13px;gap:8px}#intro h1{font-size:39px}.brand{font-size:24px}.check{font-size:14px}.file{gap:8px;padding:11px}.file strong{font-size:13px}}
+@media(orientation:landscape) and (max-height:520px){body.playing #trial{display:none}body.playing #rotate{display:block!important;margin-top:30px}}
+@media(min-width:800px){header{height:88px}#intro,#finish{padding-top:44px}#intro .note{margin-bottom:23px}#trial{padding-top:24px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg width="32" height="33" viewBox="0 0 32 33" fill="none" aria-hidden="true"><g stroke="#006658" stroke-width="3.3" stroke-linecap="round"><path d="M3 16 10 4M9 26 22 4M21 26 29 12"/></g><circle fill="#b75534" cx="16.8" cy="30" r="2.5"/></svg>Scatter</div><span id="topLabel" class="kicker">Dot experiment</span></header>
+<main>
+<section id="launch" role="status">
+<h1>Open the<br><em>study link</em></h1>
+<p class="lead">This preview can’t run the experiment.</p>
+<p class="small">If you received an HTML attachment, ask Alberto for the website link. Open the link in Safari or another browser with JavaScript enabled.</p>
+</section>
+<section id="intro" hidden>
+<h1>Can you tap<br><em>at random?</em></h1>
+<p class="lead">Imagine raindrops landing at random on a square window. Tap where each drop lands.</p>
+<div class="meta">8 rounds<i></i>20 taps each<i></i>No timer</div>
+<div class="note">
+<p class="small">In four rounds your dots stay visible. In four, they’re hidden. Use the same phone throughout.</p>
+<p class="small">Taking part is voluntary. You decide whether to share your file. WhatsApp shows the sender. De-identified dot patterns may be shared publicly.</p>
+<details id="info"><summary>About the study and your data</summary>
+<p>Alberto Rescigno is studying how people place dots for a computational maths project at Durham University. Please take part only once. You can stop and clear your data at any point before sending.</p>
+<p>The file contains a random session code, the study version, round, display mode, tap order and coordinates. No name, account, device ID or timestamps are included. The page stores progress in this tab when available. The web host may log page visits.</p>
+<p>If you send the file by WhatsApp, Alberto can see who sent it. Send it privately. The report and video may show your dot patterns. The project may include de-identified coordinates in a public code repository so others can reproduce the results. Contact Alberto in your invitation chat with any questions before you start.</p>
+</details>
+</div>
+<label class="check"><input type="checkbox" id="agree" aria-describedby="advice" autocomplete="off"><span>I’m 18 or older and agree to take part and to the data use described above.</span></label>
+<button type="button" class="primary" id="start">Start round 1</button>
+<p id="advice" class="small" role="status"></p>
+<p class="caption">Alberto Rescigno &nbsp;·&nbsp; Durham University</p>
+</section>
+<section id="resume" hidden><h1>Welcome back.</h1><p id="resumeText"></p><button id="continue" class="primary">Continue</button></section>
+<section id="trial" hidden>
+<div class="row"><h2 id="roundLabel"></h2><div class="count" aria-live="polite" aria-atomic="true"><b id="tapCount">0</b> / 20</div></div>
+<div id="progress" aria-hidden="true"></div>
+<div class="icon-text">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="m3 3 18 18" stroke-width="2.4"/></svg><span id="mode"></span>
+</div>
+<div id="board" role="application" aria-label="Tap inside this square for each raindrop"></div>
+<div id="under"><div id="hint"><strong>Place one drop per tap.</strong><span>Tap anywhere inside the square.</span></div><button id="next" class="primary" hidden></button></div>
+</section>
+<p id="rotate" hidden>Please rotate your phone to portrait to continue. Your taps are still here.</p>
+<section id="finish" hidden>
+<h1>All eight rounds<br><em>complete.</em></h1>
+<p class="lead">Thanks for taking part. Send this file to Alberto in a private WhatsApp chat.</p>
+<div class="file"><svg viewBox="0 0 32 40" fill="none" stroke="#006658" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h15l9 9v27H4zM19 2v10h9M9 20h14M9 25h14M9 30h9"/></svg><div><strong id="filename"></strong><span class="small">160 taps · 8 rounds</span></div></div>
+<p class="small" id="instructions"></p>
+<button class="primary" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3"/></svg>Share CSV</button>
+<button class="secondary" id="download">Save CSV</button>
+<p id="status" role="status"></p>
+<details id="view"><summary>Review or copy the data</summary>
+<p>If you can’t attach the file, copy all the text and paste it into a private message to Alberto.</p>
+<textarea readonly id="csv" aria-label="Recorded data" spellcheck="false" wrap="off"></textarea>
+<button id="copy" class="link">Copy all data</button></details>
+<p class="small">Nothing is submitted automatically. Check that the file reached the chat before clearing this tab.</p>
+</section>
+<p id="storage" hidden class="small">Keep this tab open. This browser cannot restore progress after a reload.</p>
+<footer class="foot" id="foot" hidden><span id="session"></span><button class="link danger" id="erase">Clear session</button></footer>
+<div id="eraseBox" hidden><b>Clear the taps from this tab?</b><p class="small">This cannot be undone. Files you have saved or sent will stay where they are.</p><div class="row"><button class="link" id="cancel">Keep session</button><button class="link danger" id="confirm">Clear taps</button></div></div>
+</main>
+<script>
+(function(){
+'use strict';
+const field = document.getElementById('board');
+const $ = id => document.getElementById(id);
+const VERSION='sc1', KEY='scatter.8x20.sc1', N=20, R=8;
+const columns='version,session,round,mode,tap,x,y';
+let data=null, file=null, screenName='intro';
+function rand(max){
+  const a=new Uint32Array(1), ceiling=Math.floor(4294967296/max)*max;
+  try {
+    do { crypto.getRandomValues(a) } while(a[0]>=ceiling);
+  } catch (_) {
+    // These values only label sessions and randomise conditions.
+    return Math.floor(Math.random()*max);
+  }
+  return a[0]%max;
+}
+function newSession(){
+  const modes=Array(4).fill('visible').concat(Array(4).fill('hidden'));
+  for(let i=R-1;i>0;i--){const k=rand(i+1);[modes[i],modes[k]]=[modes[k],modes[i]]}
+  const id='S'+Array.from({length:6},()=>('0'+rand(256).toString(16)).slice(-2)).join('').toUpperCase();
+  return {version:VERSION,id,modes,round:0,boards:Array.from({length:R},()=>[])};
+}
+function valid(s){
+  return s && s.version===VERSION && /^S[0-9A-F]{12}$/.test(s.id) &&
+    Number.isInteger(s.round) && s.round>=0 && s.round<=R &&
+    Array.isArray(s.modes) && s.modes.length===R &&
+    ['visible','hidden'].every(m=>s.modes.filter(v=>v===m).length===4) &&
+    Array.isArray(s.boards) && s.boards.length===R && s.boards.every((row,i)=>
+      Array.isArray(row) && row.length<=N && (i<s.round ? row.length===N : i===s.round || row.length===0) &&
+      row.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
+}
+function save(){
+  try{ sessionStorage.setItem(KEY,JSON.stringify(data));$('storage').hidden=true }
+  catch{ $('storage').hidden=false }
+}
+function showStep(id){
+  screenName=id;
+  for(const k of ['intro','trial','resume','finish'])$(k).hidden=k!==id;
+  $('foot').hidden=id==='intro';
+  $('eraseBox').hidden=true;
+  document.body.classList.toggle('playing',id==='trial');
+  $('topLabel').textContent=({intro:'Dot experiment',trial:'Tap study',finish:'Your file',resume:'Saved in this tab'})[id];
+  if(data)$('session').textContent='Session '+data.id.slice(-6);
+  try{window.scrollTo(0,0)}catch(_){}
+}
+function clearDots(element){
+  if(typeof element.replaceChildren==='function')element.replaceChildren();
+  else element.textContent='';
+}
+function draw(p){
+  const mark=document.createElement('span');
+  mark.style.left=(100*p[0])+'%';mark.style.top=(100*p[1])+'%';
+  field.append(mark);
+}
+function update(){
+  const i=data.round, len=data.boards[i].length, done=len===N;
+  $('tapCount').textContent=len;
+  $('progress').children[i].firstElementChild.style.width=(len*100/N)+'%';
+  field.classList.toggle('finished',done);
+  $('hint').hidden=done; $('next').hidden=!done;
+  if(done)$('next').textContent=i===R-1?'Finish and review':'Start round '+(i+2);
+}
+function renderRound(){
+  const i=data.round, visible=data.modes[i]==='visible';
+  $('roundLabel').textContent='Round '+(i+1)+' of '+R;
+  clearDots($('progress'));
+  for(let j=0;j<R;j++){
+    const step=document.createElement('span'), fill=document.createElement('i');
+    fill.style.width=j<i?'100%':'0%';step.append(fill);$('progress').append(step);
+  }
+  $('mode').textContent=visible?'Dots stay visible':'Dots hidden · Each tap counts';
+  $('slash').style.display=visible?'none':'block';
+  clearDots(field);
+  if(visible)data.boards[i].forEach(draw);
+  update();showStep('trial');
+}
+function load(){
+  $('agree').checked=false;$('advice').textContent='';
+  try{ const s=JSON.parse(sessionStorage.getItem(KEY));if(valid(s))data=s }catch{}
+  if(!data){showStep('intro');return}
+  if(data.round===R){finish();return}
+  $('resumeText').textContent='You have completed '+data.boards.reduce((count,row)=>count+row.length,0)+' of 160 taps in this tab.';
+  showStep('resume');
+}
+function resetAdvice(){$('advice').textContent=''}
+$('agree').onchange=resetAdvice;
+$('agree').oninput=resetAdvice;
+$('start').onclick=()=>{
+  if(screenName!=='intro')return;
+  if(!$('agree').checked){
+    $('advice').textContent='Please tick the box if you are 18 or older and agree to take part.';
+    return;
+  }
+  try{
+    if(!data)data=newSession();
+    save();renderRound();
+  }catch(_){
+    showStep('intro');
+    $('advice').textContent='This viewer couldn’t start the study. Copy the website link into Safari and try again.';
+  }
+};
+$('continue').onclick=()=>{if(screenName==='resume')renderRound()};
+field.addEventListener('contextmenu',e=>e.preventDefault());
+function recordTap(e){
+  if(screenName!=='trial'||e.isPrimary===false||(e.button!=null&&e.button!==0)||!$('eraseBox').hidden)return;
+  if(e.touches && e.touches.length!==1)return;
+  const point=e.touches?e.touches[0]:e;
+  e.preventDefault();
+  const i=data.round, row=data.boards[i];
+  if(row.length>=N)return;
+  const b=field.getBoundingClientRect();
+  if(!b.width||!b.height)return;
+  const p=[(point.clientX-b.left)/b.width,(point.clientY-b.top)/b.height].map(v=>Number(v.toFixed(7)));
+  if(!p.every(v=>v>=0&&v<=1))return;
+  row.push(p);if(data.modes[i]==='visible')draw(p);
+  update();save();
+}
+// Listen to just one event family to avoid counting a tap twice.
+if('PointerEvent' in window)field.addEventListener('pointerdown',recordTap);
+else if('ontouchstart' in window)field.addEventListener('touchstart',recordTap,{passive:false});
+else field.addEventListener('mousedown',recordTap);
+$('next').onclick=()=>{
+  if(screenName!=='trial'||data.boards[data.round].length!==N)return;
+  data.round++;save();
+  if(data.round===R)finish();else renderRound();
+};
+function exportText(s){
+  if(!valid(s)||s.round!==R)throw Error('Incomplete session');
+  const rows=[columns];
+  s.boards.forEach((row,i)=>row.forEach(([x,y],j)=>{
+    rows.push([VERSION,s.id,i+1,s.modes[i],j+1,x.toFixed(7),y.toFixed(7)].join(','));
+  }));
+  return rows.join('\r\n')+'\r\n';
+}
+function finish(){
+  const csv=exportText(data);
+  const filename='scatter-'+data.id+'.csv';
+  try{file=new File([csv],filename,{type:'text/csv'})}catch(_){file=null}
+  $('csv').value=csv;$('filename').textContent=filename;
+  $('view').open=false;$('status').textContent='';
+  let available=false;
+  try{available=!!file && !!navigator.share && !!navigator.canShare && navigator.canShare({files:[file]})}catch{}
+  $('share').hidden=!available;
+  $('download').className=available?'secondary':'primary';
+  $('instructions').textContent=available?
+   'Tap Share CSV, choose WhatsApp and select Alberto. If WhatsApp isn’t listed, save the file and attach it as a document.':
+   'Tap Save CSV, then attach the saved file as a document in WhatsApp. If a preview opens, use its share button to save the file.';
+  $('download').hidden=!file;
+  if(!file){
+    $('view').open=true;
+    $('instructions').textContent='This browser can’t make a file. Copy the text below and send it in a private message.';
+  }
+  clearDots(field);showStep('finish');
+}
+$('share').onclick=async()=>{
+  if(!file)return;
+  const f=file;
+  try{
+    await navigator.share({files:[f]});
+    if(f===file)$('status').textContent='Check your WhatsApp chat to confirm delivery.';
+  }catch(e){
+    if(f===file)$('status').textContent=e.name==='AbortError'?'Sharing cancelled. Your file is still here.':'Couldn’t share the file. Save the CSV and attach it in WhatsApp.';
+  }
+};
+$('download').onclick=()=>{
+  if(!file)return;
+  try{
+    const a=document.createElement('a'), url=URL.createObjectURL(file);
+    a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    $('status').textContent='Check Files or Downloads for '+file.name+'.';
+  }catch{ $('status').textContent='Open “Review or copy the data” to copy your results.' }
+};
+$('copy').onclick=async()=>{
+  $('csv').select();
+  try{await navigator.clipboard.writeText($('csv').value);$('status').textContent='Copied. Paste the text in a private message.'}
+  catch{ $('csv').focus();$('csv').select();$('status').textContent='Use Copy on the selected text.' }
+};
+$('erase').onclick=()=>{$('eraseBox').hidden=false;$('eraseBox').scrollIntoView({block:'nearest'})};
+$('cancel').onclick=()=>{$('eraseBox').hidden=true};
+$('confirm').onclick=()=>{
+  if($('eraseBox').hidden)return;
+  try{ sessionStorage.removeItem(KEY) }catch{}
+  file=null;data=null;clearDots(field);$('csv').value='';$('filename').textContent='';$('session').textContent='';
+  $('storage').hidden=true;$('status').textContent='';$('info').open=false;$('agree').checked=false;resetAdvice();
+  showStep('intro');
+};
+load();
+$('launch').hidden=true;
+})();
+</script>
+</body>
+</html>
