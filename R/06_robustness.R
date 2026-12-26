@@ -1,4 +1,4 @@
-# 6. Sensitivity to repeated taps and uncertainty in Pearson's r ----
+# 6. How sensitive is the correlation to repeated taps?
 
 # 6.1 Define the comparison groups using tap locations alone
 # The first tap at each location counts once per round. A location
@@ -76,39 +76,12 @@ summarise_group <- function(group, draws) {
 robustness <- do.call(rbind, Map(summarise_group, sensitivity_groups, bootstrap_r))
 stopifnot(isTRUE(all.equal(robustness$pearson_r[1], r_pearson)))
 
-cat("\nSensitivity to repeated taps\n")
+cat("\nSensitivity to repeated taps (spacing = visible minus hidden)\n")
 cat("Sessions flagged for using at most 3 positions in at least 2 rounds:",
     length(flagged_sessions), "\n")
 cat("95% percentile intervals for Pearson's r from", B_boot, "paired resamples per group\n")
 print(round(robustness, 4))
 
-# 6.4 Points show the observed correlations. Lines show 95% intervals.
-plot_robustness <- function(results) {
-  old_par <- par(mar = c(5, 1.5, 4, 1.5))
-  on.exit(par(old_par))
-
-  y <- rev(seq_len(nrow(results)))
-  colours <- c("#185583", "#307F78", "#307F78")
-  bounds <- range(results$lower_95, results$upper_95, results$pearson_r, na.rm = TRUE)
-  padding <- max(0.04, 0.15 * diff(bounds))
-  limits <- c(max(-1, bounds[1] - padding), min(1, bounds[2] + padding))
-
-  plot(NA, xlim = limits, ylim = c(0.5, max(y) + 0.7), axes = FALSE,
-       xlab = "Pearson r for visible and hidden scores", ylab = "",
-       main = "Do repeated taps change the correlation?")
-  mtext("Bars show 95% paired bootstrap confidence intervals.",
-        side = 3, line = 0.4, cex = 0.8)
-  axis(1, col = "grey70", col.axis = "grey25")
-  abline(v = results$pearson_r[1], col = "grey70", lty = 2)
-  segments(results$lower_95, y, results$upper_95, y, col = colours, lwd = 3)
-  points(results$pearson_r, y, pch = 21, bg = colours, col = "white", cex = 1.7)
-
-  labels <- sprintf("%s (n = %d)", rownames(results), results$sessions)
-  values <- sprintf("%.3f  [%.3f, %.3f]", results$pearson_r, results$lower_95, results$upper_95)
-  label_width <- max(strwidth(labels, font = 2) + strwidth(values))
-  size <- min(0.85, 0.94 * diff(limits) / label_width)
-  text(limits[1], y + 0.26, labels, adj = 0, col = colours, font = 2, cex = size)
-  text(limits[2], y + 0.26, values, adj = 1, col = "grey25", cex = size)
-}
-
-plot_robustness(robustness)
+# Retain the spacing scores for sessions with no within-round repeats.
+nn_filtered <- nn_by_mode[sensitivity_groups[[3]], , drop = FALSE]
+nn_diff_filtered <- nn_filtered[, "visible"] - nn_filtered[, "hidden"]

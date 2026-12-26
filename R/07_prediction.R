@@ -1,4 +1,4 @@
-# 7. Can the visible rounds predict the hidden rounds? ------------
+# 7. Can the visible rounds predict the hidden rounds?
 
 # 7.1 Leave out one complete session at a time
 # Each row contains two mean step gaps, each based on four rounds.
@@ -69,32 +69,3 @@ stopifnot(identical(cv_summary$sessions, robustness$sessions))
 cat("\nLeave-one-out prediction of hidden step gaps\n")
 cat("The baseline uses the mean hidden score of the other sessions.\n")
 print(round(cv_summary, 4))
-
-# 7.3 Each point compares two predictions for the same held-out session.
-plot_prediction_errors <- function(scores) {
-  baseline <- abs(scores$hidden - scores$baseline)
-  model <- abs(scores$hidden - scores$predicted)
-  limits <- c(0, 1.08 * max(baseline, model, 0.001))
-
-  # The diagonal marks equal errors. Lower absolute error is better.
-  outcome <- ifelse(model < baseline, 1L, ifelse(model > baseline, 2L, 3L))
-  colours <- c("#14796F", "#BF5228", "grey50")
-  counts <- tabulate(outcome, nbins = 3)
-  labels <- c("Regression closer", "Mean closer", "Equal errors")
-
-  old_par <- par(pty = "s")
-  on.exit(par(old_par))
-  plot(baseline, model, type = "n", xlim = limits, ylim = limits,
-       xaxs = "r", yaxs = "r", asp = 1, las = 1,
-       main = "Predicting movement with hidden dots",
-       xlab = "Absolute error using the training mean",
-       ylab = "Absolute error using the visible score")
-  mtext(sprintf("Each point is one of %d held-out sessions.", nrow(scores)),
-        side = 3, line = 0.4, cex = 0.85)
-  abline(a = 0, b = 1, col = "grey50", lty = 2, lwd = 1.5)
-  points(baseline, model, pch = 21, bg = colours[outcome], col = "white", cex = 1.4)
-  legend("topleft", legend = sprintf("%s (%d)", labels, counts)[counts > 0],
-         pch = 19, col = colours[counts > 0], bty = "n", cex = 0.85)
-}
-
-plot_prediction_errors(cv_predictions[[1]])

@@ -1,0 +1,192 @@
+# 8. Draw the figures from the results above.
+
+blue <- "#1B5A87"
+teal <- "#14796F"
+orange <- "#BF5228"
+
+# Screen coordinates start at the top left.
+tap_map <- function(d, title, colour, subtitle = "") {
+  plot(d$x, d$y, xlim = c(0, 1), ylim = c(1, 0), asp = 1, xaxs = "i", yaxs = "i",
+       pch = 16, cex = 0.55, col = adjustcolor(colour, alpha.f = 0.28),
+       xlab = "Horizontal position", ylab = "Vertical position",
+       main = title, sub = subtitle)
+}
+
+plot_taps <- function() {
+  par(pty = "s", mar = c(5.6, 4.5, 3.5, 2))
+  tap_map(data, "Recorded taps", blue, sprintf("%d taps in %d sessions", nrow(data), n_sessions))
+}
+
+plot_modes <- function() {
+  par(mfrow = c(1, 2), pty = "s", mar = c(4, 4, 3, 1))
+  tap_map(subset(data, mode == "visible"), "Visible dots", blue)
+  tap_map(subset(data, mode == "hidden"), "Hidden dots", orange)
+}
+
+plot_spacing <- function() {
+  par(pty = "s")
+  limits <- c(0, 1.05 * max(nn_by_mode))
+  plot(nn_by_mode[, "hidden"], nn_by_mode[, "visible"], xlim = limits, ylim = limits,
+       asp = 1, pch = 21, bg = blue, col = "white", cex = 1.4,
+       xlab = "Mean nearest-neighbour distance (hidden)",
+       ylab = "Mean nearest-neighbour distance (visible)",
+       main = "Dot spacing with and without visual feedback")
+  abline(0, 1, col = "grey45", lty = 2)
+  mtext("Above the line, the dots were farther apart when visible.", side = 3, cex = 0.85)
+}
+
+plot_paths <- function() {
+  par(mfrow = c(2, 2), pty = "s", mar = c(3, 3, 3, 1))
+  for (i in seq_along(selected_sessions)) {
+    d <- subset(data, session == selected_sessions[i] & round == 1)
+    plot(d$x, d$y, type = "l", col = "grey65", xlim = c(0, 1), ylim = c(1, 0),
+         asp = 1, xaxs = "i", yaxs = "i", xlab = "", ylab = "",
+         main = sprintf("Session %d - %s", i, d$mode[1]))
+    points(d$x, d$y, pch = 19, col = blue)
+    ends <- c(1, nrow(d))
+    points(d$x[ends], d$y[ends], pch = 21, bg = c(teal, orange), col = "white", cex = 1.8)
+    label <- sprintf("Mean step = %.4f", mean_step(d))
+    if (mean_step(d) == 0) label <- "20 taps at one position"
+    mtext(label, side = 1, line = 2, cex = 0.8)
+  }
+}
+
+# The horizontal scale includes both the null distribution and the observed value.
+null_histogram <- function(simulated, observed, title, label, limit, p) {
+  par(mar = c(6.2, 4.6, 4.3, 1.5))
+  hist(simulated, breaks = 55, probability = TRUE, xlim = c(-limit, limit),
+       col = "#A9C7DD", border = NA, main = title, xlab = label,
+       ylab = "Probability density")
+  abline(v = 0, col = "grey35", lty = 2)
+  abline(v = observed, col = orange, lwd = 2)
+  mtext(sprintf("Observed = %.4f     Two-sided p = %g", observed, p), side = 3, cex = 0.85)
+}
+
+# Keep the key below the axis so it never covers the tails of a distribution.
+plot_key <- function(labels, colours, styles) {
+  legend(0, grconvertY(0.05, "ndc", "user"), legend = labels, horiz = TRUE,
+         col = colours, lty = styles, lwd = 2, cex = 0.85, bty = "n",
+         xjust = 0.5, yjust = 0.5, xpd = NA)
+}
+
+plot_round_test <- function() {
+  # A constant result is a point mass. A density histogram would be misleading.
+  if (min(G_sim) == max(G_sim) && G_sim[1] == G_obs) {
+    plot(G_obs, 1, type = "n", xlim = G_obs + c(-0.1, 0.1), ylim = c(0, 1.1),
+         xlab = "Mean step minus its random-order expectation", ylab = "Probability",
+         main = "Random tap orders in one round")
+    segments(G_obs, 0, G_obs, 1, col = blue, lwd = 3)
+    points(G_obs, 1, pch = 19, col = orange, cex = 1.5)
+    mtext(sprintf("All %d shuffles gave the same gap as the observed order (p = %g).",
+                  B, p_value), side = 3, cex = 0.85)
+    return(invisible(NULL))
+  }
+  limit <- 1.1 * max(abs(c(G_sim, G_obs)))
+  null_histogram(G_sim, G_obs, "Random tap orders in one round",
+                 "Mean step minus its random-order expectation", limit, p_value)
+  abline(v = -G_obs, col = orange, lty = 2, lwd = 2)
+  plot_key(c("Observed gap", "Opposite threshold"), c(orange, orange), c(1, 2))
+}
+
+plot_global_test <- function() {
+  limit <- 1.1 * max(abs(c(G_global_sim, G_global_obs)))
+  null_histogram(G_global_sim, G_global_obs, "Random tap orders across all rounds",
+                 "Mean gap across all sessions", limit, global_p_value)
+  abline(v = null_interval, col = teal, lwd = 2, lty = 3)
+  plot_key(c("Observed gap", "95% null interval"), c(orange, teal), c(1, 3))
+}
+
+plot_fingerprint <- function() {
+  par(pty = "s")
+  limits <- c(-1, 1) * 1.1 * max(abs(gap_by_mode))
+  plot(gap_visible, gap_hidden, type = "n", asp = 1, xlim = limits, ylim = limits,
+       xlab = "Mean step gap (visible)", ylab = "Mean step gap (hidden)",
+       main = "Does randomness have a fingerprint?",
+       sub = sprintf("Pearson r = %.3f across %d sessions", r_pearson, n_sessions))
+  abline(h = 0, v = 0, col = "grey85", lty = 2)
+  abline(0, 1, col = "grey45", lty = 3)
+  abline(fingerprint_model, col = orange, lwd = 2)
+  points(gap_visible, gap_hidden, pch = 21, bg = blue, col = "white", cex = 1.5)
+  legend("topleft", c("Regression line", "Perfect agreement"),
+         col = c(orange, "grey45"), lty = c(1, 3), lwd = 2, bty = "n", cex = 0.8)
+}
+
+plot_correlation_test <- function() {
+  null_histogram(r_sim, r_pearson, "Random pairings of movement scores",
+                 "Pearson correlation", 1, cor_p_value)
+  curve(dnorm(x, sd = theoretical_cor_sd), from = -1, to = 1, add = TRUE, col = blue, lwd = 2)
+  abline(v = -r_pearson, col = orange, lty = 2, lwd = 2)
+  plot_key(c("Normal approximation", "Observed", "Opposite threshold"),
+           c(blue, orange, orange), c(1, 1, 2))
+}
+
+# Points show the observed correlations. Lines show 95% intervals.
+plot_robustness <- function(results) {
+  par(mar = c(5, 1.5, 4, 1.5))
+
+  y <- rev(seq_len(nrow(results)))
+  colours <- c(blue, teal, teal)
+  bounds <- range(results$lower_95, results$upper_95, results$pearson_r, na.rm = TRUE)
+  padding <- max(0.04, 0.15 * diff(bounds))
+  limits <- c(max(-1, bounds[1] - padding), min(1, bounds[2] + padding))
+
+  plot(NA, xlim = limits, ylim = c(0.5, max(y) + 0.7), axes = FALSE,
+       xlab = "Pearson r for visible and hidden scores", ylab = "",
+       main = "Do repeated taps change the correlation?")
+  mtext("Bars show 95% paired bootstrap confidence intervals.",
+        side = 3, line = 0.4, cex = 0.8)
+  axis(1, col = "grey70", col.axis = "grey25")
+  abline(v = results$pearson_r[1], col = "grey70", lty = 2)
+  segments(results$lower_95, y, results$upper_95, y, col = colours, lwd = 3)
+  points(results$pearson_r, y, pch = 21, bg = colours, col = "white", cex = 1.7)
+
+  labels <- sprintf("%s (n = %d)", rownames(results), results$sessions)
+  values <- sprintf("%.3f  [%.3f, %.3f]", results$pearson_r, results$lower_95, results$upper_95)
+  label_width <- max(strwidth(labels, font = 2) + strwidth(values))
+  size <- min(0.85, 0.94 * diff(limits) / label_width)
+  text(limits[1], y + 0.26, labels, adj = 0, col = colours, font = 2, cex = size)
+  text(limits[2], y + 0.26, values, adj = 1, col = "grey25", cex = size)
+}
+
+# Each point compares two predictions for the same held-out session.
+plot_prediction_errors <- function(scores) {
+  baseline <- abs(scores$hidden - scores$baseline)
+  model <- abs(scores$hidden - scores$predicted)
+  limits <- c(0, 1.08 * max(baseline, model, 0.001))
+
+  # The diagonal marks equal errors. Lower absolute error is better.
+  outcome <- ifelse(model < baseline, 1L, ifelse(model > baseline, 2L, 3L))
+  colours <- c(teal, orange, "grey50")
+  counts <- tabulate(outcome, nbins = 3)
+  labels <- c("Regression closer", "Mean closer", "Equal errors")
+
+  par(pty = "s")
+  plot(baseline, model, type = "n", xlim = limits, ylim = limits,
+       xaxs = "r", yaxs = "r", asp = 1, las = 1,
+       main = "Predicting movement with hidden dots",
+       xlab = "Absolute error using the training mean",
+       ylab = "Absolute error using the visible score")
+  mtext(sprintf("Each point is one of %d held-out sessions.", nrow(scores)),
+        side = 3, line = 0.4, cex = 0.85)
+  abline(a = 0, b = 1, col = "grey50", lty = 2, lwd = 1.5)
+  points(baseline, model, pch = 21, bg = colours[outcome], col = "white", cex = 1.4)
+  legend("topleft", legend = sprintf("%s (%d)", labels, counts)[counts > 0],
+         pch = 19, col = colours[counts > 0], bty = "n", cex = 0.85)
+}
+
+draw_figure <- function(draw) {
+  old_par <- par(no.readonly = TRUE)
+  on.exit(par(old_par))
+  draw()
+}
+
+draw_figure(plot_taps)
+draw_figure(plot_modes)
+draw_figure(plot_spacing)
+draw_figure(plot_paths)
+draw_figure(plot_round_test)
+draw_figure(plot_global_test)
+draw_figure(plot_fingerprint)
+draw_figure(plot_correlation_test)
+draw_figure(function() plot_robustness(robustness))
+draw_figure(function() plot_prediction_errors(cv_predictions[[1]]))
