@@ -174,19 +174,49 @@ plot_prediction_errors <- function(scores) {
          pch = 19, col = colours[counts > 0], bty = "n", cex = 0.85)
 }
 
-draw_figure <- function(draw) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-  draw()
+# Build all ten PDFs before replacing the previous set.
+export_figures <- function() {
+  output <- file.path(project_dir, "figures")
+  if (!dir.exists(output) && !dir.create(output)) stop("Cannot create ", output)
+  staging <- tempfile("scatter-")
+  if (!dir.create(staging)) stop("Cannot create a temporary figure folder")
+  on.exit(unlink(staging, recursive = TRUE))
+
+  save_plot <- function(name, draw, width = 7, height = 7) {
+    path <- file.path(staging, paste0("scatter-", name, ".pdf"))
+    settings <- list(file = path, width = width, height = height, useDingbats = FALSE)
+    # Omit the date where supported so identical runs produce identical files.
+    if ("timestamp" %in% names(formals(pdf))) settings$timestamp <- FALSE
+    do.call(pdf, settings)
+    tryCatch(draw(), finally = dev.off())
+
+    if (interactive()) {
+      previous <- par(no.readonly = TRUE)
+      on.exit(par(previous))
+      draw()
+    }
+  }
+
+  save_plot("01-taps", plot_taps)
+  save_plot("02-visibility", plot_modes, width = 10, height = 5.5)
+  save_plot("03-spacing", plot_spacing)
+  save_plot("04-paths", plot_paths, width = 8, height = 8)
+  save_plot("05-round-test", plot_round_test, height = 5.5)
+  save_plot("06-global-test", plot_global_test, height = 5.5)
+  save_plot("07-fingerprint", plot_fingerprint)
+  save_plot("08-correlation-test", plot_correlation_test, height = 5.5)
+  save_plot("09-robustness", function() plot_robustness(robustness), height = 5)
+  save_plot("10-prediction", function() plot_prediction_errors(cv_predictions[[1]]))
+
+  # Only remove old Scatter exports. Leave other files in this folder alone.
+  current <- list.files(staging)
+  previous <- list.files(output, pattern = "^scatter-[0-9]{2}-.*[.]pdf$")
+  if (!all(file.copy(file.path(staging, current), output, overwrite = TRUE))) {
+    stop("Could not update all figures in ", output)
+  }
+  stale <- setdiff(previous, current)
+  if (length(stale)) file.remove(file.path(output, stale))
+  cat(sprintf("\nSaved %d PDFs in figures/\n", length(current)))
 }
 
-draw_figure(plot_taps)
-draw_figure(plot_modes)
-draw_figure(plot_spacing)
-draw_figure(plot_paths)
-draw_figure(plot_round_test)
-draw_figure(plot_global_test)
-draw_figure(plot_fingerprint)
-draw_figure(plot_correlation_test)
-draw_figure(function() plot_robustness(robustness))
-draw_figure(function() plot_prediction_errors(cv_predictions[[1]]))
+export_figures()
