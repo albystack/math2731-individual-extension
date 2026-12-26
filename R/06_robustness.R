@@ -12,13 +12,16 @@ stopifnot(
 
 # Exploratory rule chosen after inspecting the initial returns.
 # Flag a session if at least two rounds each use at most three positions.
-# Keep every session in the main analysis, including flagged sessions.
+# Flag new cases for review without automatically removing any files.
 flagged_sessions <- ids[rowSums(distinct_positions <= 3) >= 2]
+no_repeats <- ids[repeats_per_session[ids] == 0]
 sensitivity_groups <- list(
-  "All sessions" = ids,
+  "All included sessions" = ids,
   "Without flagged sessions" = setdiff(ids, flagged_sessions),
-  "No within-round repeats" = ids[repeats_per_session[ids] == 0]
+  "No within-round repeats" = no_repeats
 )
+# When no sessions are flagged, the first two groups are identical.
+sensitivity_groups <- sensitivity_groups[!duplicated(sensitivity_groups)]
 
 # 6.2 Paired bootstrap for the visible and hidden movement scores
 # Each session supplies one pair of scores. Sampling the same index
@@ -45,7 +48,7 @@ bootstrap_r <- lapply(sensitivity_groups, function(group) {
   paired_bootstrap(gap_visible[group], gap_hidden[group], B_boot)
 })
 
-# 6.3 Compare effect sizes across the three groups
+# 6.3 Compare effect sizes across the distinct groups
 # Spacing is visible minus hidden nearest-neighbour distance.
 # Step gap is observed minus expected step, averaged over both modes.
 summarise_group <- function(group, draws) {
@@ -83,5 +86,5 @@ cat("95% percentile intervals for Pearson's r from", B_boot, "paired resamples p
 print(round(robustness, 4))
 
 # Retain the spacing scores for sessions with no within-round repeats.
-nn_filtered <- nn_by_mode[sensitivity_groups[[3]], , drop = FALSE]
+nn_filtered <- nn_by_mode[no_repeats, , drop = FALSE]
 nn_diff_filtered <- nn_filtered[, "visible"] - nn_filtered[, "hidden"]

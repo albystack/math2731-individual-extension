@@ -30,8 +30,7 @@ leave_one_out <- function(scores) {
   scores
 }
 
-# Fit the models again within each sensitivity group. The full sample
-# is the primary analysis. Both restrictions use taps from both modes.
+# Refit within each sensitivity group. The first group uses all included sessions.
 cv_predictions <- lapply(sensitivity_groups, function(group) {
   scores <- data.frame(visible = gap_visible[group], hidden = gap_hidden[group],
                        row.names = group)

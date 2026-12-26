@@ -125,7 +125,7 @@ plot_robustness <- function(results) {
   par(mar = c(5, 1.5, 4, 1.5))
 
   y <- rev(seq_len(nrow(results)))
-  colours <- c(blue, teal, teal)
+  colours <- c(blue, rep(teal, nrow(results) - 1))
   bounds <- range(results$lower_95, results$upper_95, results$pearson_r, na.rm = TRUE)
   padding <- max(0.04, 0.15 * diff(bounds))
   limits <- c(max(-1, bounds[1] - padding), min(1, bounds[2] + padding))
