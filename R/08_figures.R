@@ -93,24 +93,70 @@ plot_round_test <- function() {
   plot_key(c("Observed gap", "Opposite threshold"), c(orange, orange), c(1, 2))
 }
 
-plot_global_test <- function() {
-  report_axes(top = 1.9)
+# Conditional variance of the mean step for one randomly ordered round.
+step_variance <- function(d) {
+  n <- nrow(d)
+  w <- as.matrix(dist(d[c("x", "y")]))
+  w <- w - mean(w[upper.tri(w)])
+  diag(w) <- 0
 
-  # Keep the observed gap and the full permutation distribution in view.
+  # For two distinct pairs, the chance both are consecutive is 2/(n(n-1))
+  # if they share a tap and 4/(n(n-1)) otherwise. Grouping the cross terms
+  # by their shared tap gives the variance of the centred path length.
+  path_var <- (sum(w^2) - 2 * sum(rowSums(w)^2) / (n - 1)) / n
+  path_var / (n - 1)^2
+}
+
+plot_global_test <- function() {
   bins <- hist(G_global_sim, breaks = 35, plot = FALSE)
-  limits <- range(bins$breaks, G_global_obs)
-  plot(bins, freq = FALSE, xlim = limits, ylim = c(0, 1.08 * max(bins$density)),
-       yaxs = "i", col = "#8DB6D3", border = NA, main = "",
-       xlab = "Mean step gap", ylab = "Density")
-  abline(v = null_interval, col = teal, lwd = 1.4, lty = 3)
-  abline(v = G_global_obs, col = orange, lwd = 1.7)
+  span <- max(abs(bins$breaks))
+  limits <- extendrange(c(bins$breaks, G_global_obs), f = 0.10)
+  label <- sprintf("Observed = %.4f", G_global_obs)
+
+  # Only add a close-up if it fits between the observation and the shuffles.
+  gap <- if (G_global_obs < 0) {
+    c(G_global_obs, min(bins$breaks))
+  } else {
+    c(max(bins$breaks), G_global_obs)
+  }
+  show_detail <- diff(gap) > 0.62 * diff(limits)
+
+  # Both views use the same bins, density scale and normal approximation.
+  variances <- vapply(rounds, step_variance, numeric(1))
+  se <- sqrt(sum(variances)) / length(rounds)
+  height <- 1.10 * max(bins$density, dnorm(0, sd = se))
+
+  report_axes(top = if (show_detail) 0.6 else 1.6)
+  plot(bins, freq = FALSE, xlim = limits, ylim = c(0, height),
+       xaxs = "i", yaxs = "i", col = "#93B7D2", border = NA,
+       main = "", xlab = "Mean step gap", ylab = "Density")
+  abline(v = null_interval, col = "grey45", lty = 2, lwd = 1.2)
+  curve(dnorm(x, sd = se), from = -span, to = span, add = TRUE, col = blue, lwd = 1.5)
+  abline(v = G_global_obs, col = orange, lwd = 1.9)
   box()
 
-  # Centre the key on the page, outside the plotting area.
-  legend(grconvertX(0.5, "ndc"), grconvertY(0.935, "ndc"),
-         c("Observed", "95% null interval"), col = c(orange, teal),
-         lty = c(1, 3), lwd = 1.6, cex = 0.9, bty = "n", seg.len = 1.4,
-         horiz = TRUE, xjust = 0.5, yjust = 0.5, xpd = NA)
+  if (!show_detail) {
+    mtext(label, side = 3, line = 0.3, cex = 0.9, col = orange)
+    return(invisible(NULL))
+  }
+
+  text(mean(gap), 0.895 * height, label, cex = 0.9, col = orange)
+
+  # Convert the free space in data units to a plotting region inside the frame.
+  inset_x <- mean(gap) + c(-1, 1) * 0.265 * diff(limits)
+  inset_y <- c(0.235, 0.625) * height
+  par(plt = c(grconvertX(inset_x, to = "nfc"), grconvertY(inset_y, to = "nfc")),
+      new = TRUE)
+  plot(bins, freq = FALSE, xlim = c(-span, span), ylim = c(0, height),
+       xaxs = "i", yaxs = "i",
+       col = "#93B7D2", border = "white", lwd = 0.45, axes = FALSE,
+       main = "", xlab = "", ylab = "")
+  abline(v = null_interval, col = "grey45", lty = 2)
+  curve(dnorm(x, sd = se), add = TRUE, col = blue, lwd = 1.2)
+  ticks <- c(-1, 0, 1) * signif(0.62 * span, 1)
+  axis(1, at = ticks, labels = as.character(ticks), cex.axis = 0.85)
+  mtext("Null (magnified)", side = 3, line = 0.32, cex = 0.86)
+  box(col = "grey65", lwd = 0.75)
 }
 
 plot_fingerprint <- function() {
