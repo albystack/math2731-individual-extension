@@ -1,8 +1,6 @@
-# Scatter
+# The Geometry of Human Randomness
 
-Do people tap differently when they can see their previous dots? Each session has eight rounds of 20 taps, four with dots visible and four with them hidden. The analysis compares dot spacing and movement patterns across the two conditions.
-
-After reviewing the first 47 sessions, we excluded three that used at most three distinct positions in each of at least two rounds. The visible–hidden correlation was 0.8563 before exclusion and 0.8553 afterwards.
+This repository contains everything (bar the overleaf report) of my Individual Extension of MATH2731 Computational Mathematics. It includes the code for the video, the analysis, the website data gathering, and more. The underlying thesis is do people tap differently when they can see their previous dots? Each session has eight rounds of 20 taps, four with dots visible and four with them hidden. The analysis compares dot spacing and movement patterns across the two conditions.
 
 ## Run the analysis
 

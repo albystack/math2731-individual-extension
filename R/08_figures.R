@@ -23,16 +23,21 @@ plot_modes <- function() {
   tap_map(subset(data, mode == "hidden"), "Hidden dots", orange)
 }
 
+# Match the 2.7-inch column in the report. Leave room for horizontal tick labels.
+report_axes <- function(top = 0.6) {
+  par(mar = c(3.3, 3.6, top, 0.8), mgp = c(2.2, 0.45, 0),
+      las = 1, tcl = -0.22, cex.axis = 0.9, fg = "grey35", col.axis = "grey20")
+}
+
 plot_spacing <- function() {
+  report_axes()
   par(pty = "s")
   limits <- c(0, 1.05 * max(nn_by_mode))
-  plot(nn_by_mode[, "hidden"], nn_by_mode[, "visible"], xlim = limits, ylim = limits,
-       asp = 1, pch = 21, bg = blue, col = "white", cex = 1.4,
-       xlab = "Mean nearest-neighbour distance (hidden)",
-       ylab = "Mean nearest-neighbour distance (visible)",
-       main = "Dot spacing with and without visual feedback")
-  abline(0, 1, col = "grey45", lty = 2)
-  mtext("Above the line, the dots were farther apart when visible.", side = 3, cex = 0.85)
+  plot(nn_by_mode[, "hidden"], nn_by_mode[, "visible"], type = "n",
+       xlim = limits, ylim = limits, asp = 1, xlab = "Hidden", ylab = "Visible")
+  abline(0, 1, col = "grey45", lty = 2, lwd = 1.2)
+  points(nn_by_mode[, "hidden"], nn_by_mode[, "visible"],
+         pch = 21, bg = blue, col = "white", cex = 1.08)
 }
 
 plot_paths <- function() {
@@ -89,26 +94,37 @@ plot_round_test <- function() {
 }
 
 plot_global_test <- function() {
-  limit <- 1.1 * max(abs(c(G_global_sim, G_global_obs)))
-  null_histogram(G_global_sim, G_global_obs, "Random tap orders across all rounds",
-                 "Mean gap across all sessions", limit, global_p_value)
-  abline(v = null_interval, col = teal, lwd = 2, lty = 3)
-  plot_key(c("Observed gap", "95% null interval"), c(orange, teal), c(1, 3))
+  report_axes(top = 1.9)
+
+  # Keep the observed gap and the full permutation distribution in view.
+  bins <- hist(G_global_sim, breaks = 35, plot = FALSE)
+  limits <- range(bins$breaks, G_global_obs)
+  plot(bins, freq = FALSE, xlim = limits, ylim = c(0, 1.08 * max(bins$density)),
+       yaxs = "i", col = "#8DB6D3", border = NA, main = "",
+       xlab = "Mean step gap", ylab = "Density")
+  abline(v = null_interval, col = teal, lwd = 1.4, lty = 3)
+  abline(v = G_global_obs, col = orange, lwd = 1.7)
+  box()
+
+  # Centre the key on the page, outside the plotting area.
+  legend(grconvertX(0.5, "ndc"), grconvertY(0.935, "ndc"),
+         c("Observed", "95% null interval"), col = c(orange, teal),
+         lty = c(1, 3), lwd = 1.6, cex = 0.9, bty = "n", seg.len = 1.4,
+         horiz = TRUE, xjust = 0.5, yjust = 0.5, xpd = NA)
 }
 
 plot_fingerprint <- function() {
+  report_axes()
   par(pty = "s")
-  limits <- c(-1, 1) * 1.1 * max(abs(gap_by_mode))
+  limits <- range(gap_by_mode, 0)
   plot(gap_visible, gap_hidden, type = "n", asp = 1, xlim = limits, ylim = limits,
-       xlab = "Mean step gap (visible)", ylab = "Mean step gap (hidden)",
-       main = "Does randomness have a fingerprint?",
-       sub = sprintf("Pearson r = %.3f across %d sessions", r_pearson, n_sessions))
+       xlab = "Mean gap (visible)", ylab = "Mean gap (hidden)")
   abline(h = 0, v = 0, col = "grey85", lty = 2)
-  abline(0, 1, col = "grey45", lty = 3)
-  abline(fingerprint_model, col = orange, lwd = 2)
-  points(gap_visible, gap_hidden, pch = 21, bg = blue, col = "white", cex = 1.5)
-  legend("topleft", c("Regression line", "Perfect agreement"),
-         col = c(orange, "grey45"), lty = c(1, 3), lwd = 2, bty = "n", cex = 0.8)
+  abline(0, 1, col = "grey45", lty = 2, lwd = 1.2)
+  abline(fingerprint_model, col = orange, lwd = 1.6)
+  points(gap_visible, gap_hidden, pch = 21, bg = blue, col = "white", cex = 1.08)
+  legend("topleft", c("Fitted line", "Equality"), seg.len = 1.5,
+         col = c(orange, "grey45"), lty = c(1, 2), lwd = 1.5, bty = "n", cex = 0.9)
 }
 
 plot_correlation_test <- function() {
@@ -182,9 +198,10 @@ export_figures <- function() {
   if (!dir.create(staging)) stop("Cannot create a temporary figure folder")
   on.exit(unlink(staging, recursive = TRUE))
 
-  save_plot <- function(name, draw, width = 7, height = 7) {
+  save_plot <- function(name, draw, width = 7, height = 7, pointsize = 12) {
     path <- file.path(staging, paste0("scatter-", name, ".pdf"))
-    settings <- list(file = path, width = width, height = height, useDingbats = FALSE)
+    settings <- list(file = path, width = width, height = height,
+                     pointsize = pointsize, useDingbats = FALSE)
     # Omit the date where supported so identical runs produce identical files.
     if ("timestamp" %in% names(formals(pdf))) settings$timestamp <- FALSE
     do.call(pdf, settings)
@@ -197,13 +214,18 @@ export_figures <- function() {
     }
   }
 
+  # Use a 10-point font at the final print size for the three report figures.
+  save_report_plot <- function(name, draw, height = 2.7) {
+    save_plot(name, draw, width = 2.7, height = height, pointsize = 10)
+  }
+
   save_plot("01-taps", plot_taps)
   save_plot("02-visibility", plot_modes, width = 10, height = 5.5)
-  save_plot("03-spacing", plot_spacing)
+  save_report_plot("03-spacing", plot_spacing)
   save_plot("04-paths", plot_paths, width = 8, height = 8)
   save_plot("05-round-test", plot_round_test, height = 5.5)
-  save_plot("06-global-test", plot_global_test, height = 5.5)
-  save_plot("07-fingerprint", plot_fingerprint)
+  save_report_plot("06-global-test", plot_global_test, height = 2.4)
+  save_report_plot("07-fingerprint", plot_fingerprint)
   save_plot("08-correlation-test", plot_correlation_test, height = 5.5)
   save_plot("09-robustness", function() plot_robustness(robustness), height = 5)
   save_plot("10-prediction", function() plot_prediction_errors(cv_predictions[[1]]))
