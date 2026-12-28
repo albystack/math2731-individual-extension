@@ -7,7 +7,7 @@ from manim import (
     BLACK, BLUE_B, DOWN, GREY_B, LEFT, RIGHT, UP, WHITE,
     Circle, Create, DashedLine, Dot, FadeIn, FadeOut, GrowFromEdge,
     LaggedStart, Line, Rectangle, ReplacementTransform, Scene, Square,
-    Succession, Transform, VGroup, Write,
+    UpdateFromAlphaFunc, VGroup, Write, linear,
 )
 
 from section_01 import GOLD
@@ -32,6 +32,9 @@ def read_data():
     np.testing.assert_allclose(np.corrcoef(x, y)[0, 1], stats.r)
     np.testing.assert_allclose([np.corrcoef(x, y[p])[0, 1] for p in orders], sims[:len(orders)])
     np.testing.assert_allclose(scores.predicted, scores.intercept + scores.slope * x)
+    np.testing.assert_allclose(scores.baseline, (sum(y) - y) / (len(y) - 1))
+    if len(x) != stats.sessions or (abs(sims) >= abs(stats.r) - 1e-12).sum() != stats.extreme:
+        raise ValueError("Rebuild prediction data with ./Render.command 6.")
     return scores, stats, rounds, orders, sims, demo
 
 
@@ -185,6 +188,7 @@ class PredictingMovement(Scene):
         title = text(f"{len(self.sims):,} random pairings", 2.83, 0.52)
         base = CENTRE + 0.47 * DOWN
         width = 6.05
+
         def at(r):
             return base + r * width / 2 * RIGHT
 
@@ -220,7 +224,133 @@ class PredictingMovement(Scene):
         self.test_result = VGroup(title, axis, bars, actual, opposite, observed, pvalue)
 
     def predict(self):
-        pass
+        # 3:40–3:45. Remove the entire example session before fitting anything.
+        i = self.demo
+        x, y = self.x[i], self.y[i]
+        forecast = self.scores.predicted[i]
+        at = self.plot.at
+        question = text("Can we predict $H$?", 2.73, 0.58)
+        ring = Circle(radius=0.23, color=GOLD, stroke_width=2.8).move_to(self.point)
+        projection = self.plot.vertical(x, y, BLUE_B)
+        input_dot = Dot(at(x, self.plot.low), radius=0.088, color=BLUE_B).set_z_index(4)
+        known = text(f"$V_i = {x:+.4f}$", 1.11, 0.54, BLUE_B)
+        unknown = text("$H_i = space ?$", -1.02, 0.56, GOLD)
+        self.play(FadeOut(self.test_result), Create(ring), run_time=0.8)
+        self.play(Write(question), Create(projection), run_time=1.0)
+        self.play(FadeOut(ring), self.point.animate.move_to(input_dot).set_color(BLUE_B),
+                  Write(known), run_time=1.1)
+        self.remove(self.point)
+        self.add(input_dot)
+        self.play(FadeOut(projection), Write(unknown), run_time=0.8)
+        self.wait(1.3)
+
+        # 3:45–3:51. Only the visible score enters the prediction.
+        fit_title = text(f"Fit on {self.n - 1} sessions", 2.74, 0.57)
+        equation = text("$ hat(H)_i = a_(-i) + b_(-i) V_i $", -0.14, 0.66)
+        fitted = self.fitted_line(i)
+        mark = Circle(radius=0.104, color=BLUE_B, stroke_width=3.5, fill_color=BLACK,
+                      fill_opacity=1).move_to(at(x, forecast)).set_z_index(4)
+        guides = VGroup(self.plot.vertical(x, forecast, BLUE_B),
+                        self.plot.horizontal(forecast, x, BLUE_B))
+        predicted = text(f"$hat(H)_i = {forecast:+.4f}$", -1.53, 0.62, BLUE_B)
+        self.play(FadeOut(question), FadeOut(unknown), run_time=0.5)
+        self.play(Write(fit_title), Create(fitted), run_time=1.3)
+        self.play(Write(equation), run_time=1.1)
+        self.play(Create(guides[0]), FadeIn(mark), run_time=0.9)
+        self.play(Create(guides[1]), Write(predicted), run_time=1.0)
+        self.wait(1.2)
+
+        # 3:51–3:56. Reveal the held-out target and draw the actual residual.
+        self.point.move_to(at(x, y)).set_color(GOLD).set_z_index(4)
+        target = text(f"$H_i = {y:+.4f}$", -2.73, 0.57, GOLD)
+        miss = Line(at(x, forecast), at(x, y), color=GOLD, stroke_width=3.7).set_z_index(3)
+        reality = self.plot.horizontal(y, x, GOLD)
+        self.play(FadeIn(self.point, scale=2), FadeIn(ring), Create(reality),
+                  Write(target), run_time=1.1)
+        self.play(FadeOut(ring), Create(miss), self.others.animate.set_opacity(0.45),
+                  run_time=0.9)
+        self.wait(2.2)
+        self.play(FadeOut(VGroup(fit_title, known, equation, predicted, target, input_dot,
+                                 mark, guides, miss, reality)),
+                  self.point.animate.set_color(WHITE), self.others.animate.set_opacity(1),
+                  run_time=0.8)
+        self.cross_validate(fitted)
+
+    def fitted_line(self, i):
+        # Clip the regression line to the square if the fitted slope is steep.
+        a, b = self.scores.intercept[i], self.scores.slope[i]
+        low, high = self.plot.low, self.plot.high
+        if b:
+            start, stop = sorted(((low - a) / b, (high - a) / b))
+            low, high = max(low, start), min(high, stop)
+        return Line(self.plot.at(low, a + b * low), self.plot.at(high, a + b * high),
+                    color=BLUE_B, stroke_width=3.1)
+
+    def residuals(self, predictions, colour):
+        # Both errors are drawn at each session's own visible score.
+        errors = VGroup()
+        for i in np.argsort(self.x):
+            x = self.x[i]
+            start = self.plot.at(x, predictions[i])
+            end = self.plot.at(x, self.y[i])
+            errors.add(VGroup(Line(start, end, stroke_width=2.05, color=colour),
+                              Dot(start, radius=0.034, color=colour)))
+        return errors
+
+    def cross_validate(self, fitted):
+        # 3:56–4:05. Each residual comes from its own fit to the other sessions.
+        heading = text("Leave one out", 2.72, 0.65)
+        count = text(f"{self.n} fits, {self.n} predictions", 1.57, 0.46, BLUE_B)
+        formula = text(f'$ sqrt(1/{self.n} sum_(i=1)^({self.n}) (H_i - hat(H)_i)^2) $',
+                       -1.56, 1.56)
+        name = text("Root mean square error", -0.10, 0.47)
+        self.model_errors = self.residuals(self.scores.predicted, BLUE_B)
+        self.play(Write(heading), FadeIn(count), run_time=1.1)
+        sweep = np.argsort(self.x)
+
+        def show_fold(line, alpha):
+            # Follow the fitted lines in x-order, updating the training set each time.
+            k = min(int(alpha * self.n), self.n - 1)
+            line.become(fits[k])
+
+        fits = [self.fitted_line(i) for i in sweep]
+        self.play(UpdateFromAlphaFunc(fitted, show_fold, rate_func=linear),
+                  LaggedStart(*(FadeIn(segment) for segment in self.model_errors),
+                              lag_ratio=0.5, rate_func=linear), run_time=4.0)
+        self.play(FadeOut(fitted), Write(name), run_time=0.9)
+        self.play(Write(formula), run_time=1.4)
+        self.wait(1.6)
+        self.cv_text = VGroup(heading, count, name, formula)
 
     def compare(self):
-        pass
+        # 4:05–4:15. Compare errors on the same held-out sessions.
+        base = float(self.stats.baseline_rmse)
+        model = float(self.stats.model_rmse)
+        baseline_errors = self.residuals(self.scores.baseline, GOLD)
+        header = text("Prediction error", 2.77, 0.62)
+        subtitle = text("Leave-one-out RMSE", 1.93, 0.36, GREY_B)
+        scale = 4.26 / max(base, model)
+
+        def metric(title, y, value, colour):
+            start = CENTRE + 2.95 * LEFT + y * UP
+            caption = text(title, y + 0.51, 0.38, colour).align_to(start, LEFT)
+            bar = Rectangle(width=scale * value, height=0.27, fill_color=colour,
+                            fill_opacity=0.91, stroke_width=0).move_to(start, aligned_edge=LEFT)
+            number = text(f"${value:.4f}$", y, 0.36).shift(2.34 * RIGHT)
+            return caption, bar, number
+
+        mean_name, long_bar, larger = metric(f"Mean of the other {self.n - 1}", 0.55, base, GOLD)
+        fit_name, short_bar, smaller = metric("Using the visible score", -0.88, model, BLUE_B)
+        change = text(f"${self.stats.rmse_reduction_pct:.1f}%$ lower RMSE", -2.02, 0.50, BLUE_B)
+        closer = text(f"Closer in {int(self.stats.model_closer)} of {self.n} sessions", -3.01, 0.38)
+        self.play(FadeOut(self.cv_text), run_time=0.5)
+        self.play(FadeIn(header), FadeIn(subtitle), FadeIn(mean_name),
+                  ReplacementTransform(self.model_errors, baseline_errors), run_time=1.3)
+        self.play(GrowFromEdge(long_bar, LEFT), Write(larger), run_time=0.9)
+        self.wait(0.8)
+        self.play(FadeIn(fit_name), ReplacementTransform(baseline_errors,
+                  self.residuals(self.scores.predicted, BLUE_B)), run_time=1.2)
+        self.play(GrowFromEdge(short_bar, LEFT), Write(smaller), run_time=0.9)
+        self.play(Write(change), run_time=1.1)
+        self.play(FadeIn(closer), run_time=0.7)
+        self.wait(2.6)
