@@ -1,5 +1,5 @@
 #!/bin/sh
-# Double-click to render all sections, or run ./Render.command 6 for prediction.
+# Double-click to render all sections and the film, or run ./Render.command 7 for the reveal.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p media/tmp
@@ -33,6 +33,8 @@ case "${1:-all}" in
     4) render_section section_04 ExpectedStep ;;
     5) render_test ;;
     6) render_prediction ;;
+    7) render_section section_07 TheReveal ;;
+    film) python3 assemble.py ;;
     all)
         render_section section_01 OpeningPuzzle
         render_section section_02 ScatterExperiment
@@ -40,6 +42,8 @@ case "${1:-all}" in
         render_section section_04 ExpectedStep
         render_test
         render_prediction
+        render_section section_07 TheReveal
+        python3 assemble.py
         ;;
-    *) echo "Usage: ./Render.command [1|2|3|4|5|6|all]" >&2; exit 1 ;;
+    *) echo "Usage: ./Render.command [1|2|3|4|5|6|7|film|all]" >&2; exit 1 ;;
 esac

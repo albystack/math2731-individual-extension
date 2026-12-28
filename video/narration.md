@@ -1,3 +1,13 @@
+# Section 1 — Opening puzzle
+
+| Film time | Voiceover |
+| --- | --- |
+| 0:00–0:05 | Twenty dots. There are twenty factorial ways to put them in order. |
+| 0:05–0:11 | One window shows the original tap order. In the other, I shuffled it. |
+| 0:11–0:16 | Which path did they tap? A or B? |
+| 0:16–0:19 | Keep your answer in mind. |
+| 0:19–0:25 | When we try to be random, can the way we move give us away? |
+
 # Section 2 — The experiment
 
 | Film time | Voiceover |
@@ -59,3 +69,13 @@
 | 3:56–4:05 | I repeated this for every session, refitting the line each time. I squared the errors, averaged them, then took the square root. |
 | 4:05–4:10 | How does that compare with predicting the mean hidden score of the other sessions? |
 | 4:10–4:15 | Using the visible score roughly halved the error. It was closer in 60 sessions. |
+
+# Section 7 — The reveal
+
+| Film time | Voiceover |
+| --- | --- |
+| 4:15–4:21 | Back to those twenty dots. Take one last look. Which path did you choose? |
+| 4:21–4:25 | It was B. A was the shuffle. |
+| 4:25–4:33 | B’s steps were shorter on average. Even the shuffle fell below the random-order mean. That clue alone can mislead. |
+| 4:33–4:38 | We compared visible and hidden rounds within the same session. |
+| 4:38–4:45 | If you tried this again a week later, would you tap the same way? |
