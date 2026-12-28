@@ -1,0 +1,226 @@
+"""Section 6, Predicting movement (3:05–4:15). Run ./Render.command 6 in video/."""
+
+from pathlib import Path
+
+import numpy as np
+from manim import (
+    BLACK, BLUE_B, DOWN, GREY_B, LEFT, RIGHT, UP, WHITE,
+    Circle, Create, DashedLine, Dot, FadeIn, FadeOut, GrowFromEdge,
+    LaggedStart, Line, Rectangle, ReplacementTransform, Scene, Square,
+    Succession, Transform, VGroup, Write,
+)
+
+from section_01 import GOLD
+from section_03 import label
+from section_05 import session_plot
+
+
+DATA = Path(__file__).resolve().parent / "media" / "prediction"
+CENTRE = 3.25 * RIGHT
+
+
+def read_data():
+    """All scores, pairings and leave-one-out fits come from section_06.R."""
+    scores = np.genfromtxt(DATA / "scores.csv", names=True, delimiter=",").view(np.recarray)
+    stats = np.genfromtxt(DATA / "summary.csv", names=True, delimiter=",").view(np.recarray)
+    rounds = np.loadtxt(DATA / "rounds.csv", delimiter=",", skiprows=1)
+    orders = np.loadtxt(DATA / "pairings.csv", delimiter=",", skiprows=1, dtype=int).T - 1
+    sims = np.loadtxt(DATA / "correlations.csv", skiprows=1)
+    demo, = np.flatnonzero(scores.example)
+    x, y = scores.visible, scores.hidden
+    np.testing.assert_allclose(rounds.mean(axis=0), [x[demo], y[demo]])
+    np.testing.assert_allclose(np.corrcoef(x, y)[0, 1], stats.r)
+    np.testing.assert_allclose([np.corrcoef(x, y[p])[0, 1] for p in orders], sims[:len(orders)])
+    np.testing.assert_allclose(scores.predicted, scores.intercept + scores.slope * x)
+    return scores, stats, rounds, orders, sims, demo
+
+
+def text(source, y, height=0.50, colour=WHITE):
+    return label(source, height, CENTRE + y * UP, colour, max_width=6.60)
+
+
+class ScorePlot:
+    """One common scale for visible and hidden mean step gaps."""
+    def __init__(self, scores):
+        self.side = 5.49
+        self.centre = 3.24 * LEFT + 0.10 * UP
+        values = np.r_[scores.visible, scores.hidden, scores.predicted]
+        self.low = np.floor((values.min() - 0.012) * 20) / 20
+        self.high = np.ceil((values.max() + 0.012) * 20) / 20
+        self.origin = self.centre - (RIGHT + UP) * self.side / 2
+        self.scale = self.side / (self.high - self.low)
+        border = Square(side_length=self.side, stroke_width=1.6, color=GREY_B)
+        self.axes = VGroup(
+            border.move_to(self.centre),
+            label("Visible $V$", 0.43, self.centre + 3.58 * DOWN, BLUE_B),
+            label("Hidden $H$", 0.43, self.centre + 3.25 * UP, GOLD),
+        )
+        for k in range(int(np.ceil(self.low * 10)), int(np.floor(self.high * 10)) + 1):
+            v = k / 10
+            tick = label(f"${v:g}$", 0.225, self.centre)
+            a, b = self.at(v, self.low), self.at(self.low, v)
+            self.axes.add(Line(a, a + 0.08 * DOWN, stroke_width=1.4),
+                          Line(b, b + 0.08 * LEFT, stroke_width=1.4),
+                          tick.copy().next_to(a, DOWN, buff=0.14),
+                          tick.next_to(b, LEFT, buff=0.13))
+        self.axes.add(self.vertical(0, self.high, GREY_B), self.horizontal(0, self.high, GREY_B))
+
+    def at(self, x, y):
+        return self.origin + self.scale * ((x - self.low) * RIGHT + (y - self.low) * UP)
+
+    def vertical(self, x, y, colour):
+        return DashedLine(self.at(x, self.low), self.at(x, y), color=colour,
+                          stroke_width=1.7, dash_length=0.069)
+
+    def horizontal(self, y, x, colour):
+        return DashedLine(self.at(self.low, y), self.at(x, y), color=colour,
+                          stroke_width=1.7, dash_length=0.069)
+
+    def same_sign(self):
+        regions = VGroup()
+        for limit, colour in ((self.low, BLUE_B), (self.high, GOLD)):
+            square = Square(side_length=abs(limit) * self.scale, stroke_width=0,
+                            fill_color=colour, fill_opacity=0.13)
+            regions.add(square.move_to(self.at(limit / 2, limit / 2)))
+        return regions.set_z_index(-1)
+
+
+class PredictingMovement(Scene):
+    def construct(self):
+        self.camera.background_color = BLACK
+        self.scores, self.stats, self.rounds, self.orders, self.sims, self.demo = read_data()
+        self.n = len(self.scores)
+        self.plot = ScorePlot(self.scores)
+        self.x, self.y = self.scores.visible, self.scores.hidden
+        self.dots = VGroup(*(Dot(self.plot.at(x, y), radius=0.061, color=WHITE,
+                                stroke_color=BLACK, stroke_width=0.85)
+                             for x, y in zip(self.x, self.y))).set_z_index(2)
+        self.point = self.dots[self.demo]
+        self.pair_scores()
+        self.permute()
+        self.predict()
+        self.compare()
+
+    def pair_scores(self):
+        # 3:05–3:15. Unfold the previous strip plot into one pair per session.
+        gaps = (self.x + self.y) / 2
+        *labels, old = session_plot(gaps)
+        order = np.argsort(gaps)
+        selected = old[list(order).index(self.demo)]
+        self.add(*labels, old)
+        halo = Circle(radius=0.23, color=WHITE, stroke_width=2.5).move_to(selected)
+        self.play(Create(halo), run_time=0.6)
+        self.play(FadeOut(VGroup(*labels)), FadeIn(self.plot.axes),
+                  halo.animate.move_to(self.point),
+                  *(ReplacementTransform(dot, self.dots[i]) for dot, i in zip(old, order)),
+                  run_time=1.6)
+        self.others = VGroup(*(d for d in self.dots if d is not self.point))
+        title = text("One session", 2.82, 0.62)
+        self.play(Write(title), self.others.animate.set_opacity(0.22),
+                  self.point.animate.set_color(GOLD).scale(1.40), run_time=0.9)
+
+        columns = VGroup()
+        x, y = self.x[self.demo], self.y[self.demo]
+        guides = VGroup(self.plot.vertical(x, y, BLUE_B), self.plot.horizontal(y, x, GOLD))
+        for i, (name, symbol, colour) in enumerate((("Visible", "V", BLUE_B),
+                                                    ("Hidden", "H", GOLD))):
+            centre = CENTRE + (i - 0.5) * 3.34 * RIGHT
+            heading = label(name, 0.46, centre + 1.79 * UP, colour)
+            numbers = VGroup(*(label(f"${g:+.4f}$", 0.36, centre + (0.92 - k * 0.59) * UP)
+                               for k, g in enumerate(self.rounds[:, i])))
+            rule = Line(centre + 1.20 * LEFT, centre + 1.20 * RIGHT,
+                        color=GREY_B, stroke_width=1.6).shift(1.40 * DOWN)
+            average = label(f"${symbol} = {(x, y)[i]:+.4f}$", 0.385, centre + 2.02 * DOWN, colour)
+            columns.add(VGroup(heading, numbers, rule, average))
+            self.play(FadeIn(heading), LaggedStart(*(FadeIn(num, shift=0.10 * UP)
+                                                     for num in numbers), lag_ratio=0.28),
+                      run_time=1.1)
+            self.play(Create(rule), Write(average), Create(guides[i]), run_time=1.1)
+        note = text("A change of sign", -3.05, 0.43)
+        self.play(Write(note), run_time=0.9)
+        self.wait(1.6)
+
+        # 3:15–3:22. Highlight equal signs, then quantify the association.
+        regions = self.plot.same_sign()
+        count = text(f"{int(self.stats.same)} of {self.n} sessions", 2.35, 0.61)
+        meaning = text("Same sign in both conditions", 1.38, 0.38)
+        rule = Line(CENTRE + 2.74 * LEFT, CENTRE + 2.74 * RIGHT,
+                    color=GREY_B, stroke_width=1.6).shift(0.58 * UP)
+        formula = text('$ r = ("Cov"(V,H))/(s_V s_H) $', -0.45, 1.26)
+        self.correlation = text(f"$r = {self.stats.r:.3f}$", -2.18, 0.70, BLUE_B)
+        self.play(FadeOut(VGroup(title, columns, guides, note, halo)),
+                  self.others.animate.set_opacity(1), self.point.animate.scale(1 / 1.40),
+                  run_time=0.8)
+        self.play(FadeIn(regions), Write(count), FadeIn(meaning), run_time=1.3)
+        self.wait(0.8)
+        self.play(Create(rule), Write(formula), run_time=1.3)
+        self.play(Write(self.correlation), run_time=0.9)
+        self.wait(1.9)
+        self.summary = VGroup(regions, count, meaning, rule, formula)
+
+    def permute(self):
+        # 3:22–3:31. Move dots vertically so every visible score stays fixed.
+        title = text("Shuffle the pairings", 2.62, 0.61)
+        mapping = text("$ (V_i, H_i) arrow.r (V_i, H_(pi(i))) $", 1.16, 0.65)
+        keep = text("Keep the visible scores fixed", 0.02, 0.42, BLUE_B)
+        self.play(FadeOut(self.summary), FadeOut(self.correlation), run_time=0.6)
+        self.play(Write(title), Write(mapping), FadeIn(keep), run_time=1.3)
+        previous = None
+        for j, order in enumerate(self.orders):
+            number = text(f"Shuffle {j + 1}", -1.30, 0.41, GREY_B)
+            score = text(f"$r = {self.sims[j]:+.3f}$", -2.34, 0.56, GOLD)
+            trails = VGroup(*(Line(d.get_center(), self.plot.at(x, self.y[k]),
+                                   stroke_width=1.5, stroke_opacity=0.27, color=BLUE_B)
+                              for d, x, k in zip(self.dots, self.x, order)))
+            out = [FadeOut(previous)] if previous is not None else []
+            self.play(FadeIn(trails), *out, run_time=0.3)
+            self.play(*(dot.animate.move_to(self.plot.at(x, self.y[k]))
+                        for dot, x, k in zip(self.dots, self.x, order)), run_time=0.9)
+            self.play(FadeOut(trails), FadeIn(number), FadeIn(score), run_time=0.4)
+            self.wait(0.5)
+            previous = VGroup(number, score)
+        self.play(FadeOut(VGroup(title, mapping, keep, previous)), run_time=0.8)
+
+        # 3:31–3:40. The full permutation distribution and both correlation cutoffs.
+        title = text(f"{len(self.sims):,} random pairings", 2.83, 0.52)
+        base = CENTRE + 0.47 * DOWN
+        width = 6.05
+        def at(r):
+            return base + r * width / 2 * RIGHT
+
+        axis = VGroup(Line(at(-1), at(1), stroke_width=1.8))
+        for v in (-1, -0.5, 0, 0.5, 1):
+            axis.add(Line(at(v), at(v) + 0.09 * DOWN, stroke_width=1.6),
+                     label(f"${v}$", 0.25, at(v) + 0.35 * DOWN))
+        counts, bounds = np.histogram(self.sims, bins=73, range=(-1, 1))
+        bars = VGroup()
+        for left, right, count in zip(bounds, bounds[1:], counts):
+            if count:
+                rect = Rectangle(width=0.90 * width / len(counts), stroke_width=0,
+                                 height=2.35 * count / counts.max(),
+                                 fill_color=GOLD, fill_opacity=0.87)
+                bars.add(rect.move_to(at((left + right) / 2), aligned_edge=DOWN))
+        actual = Line(at(self.stats.r), at(self.stats.r) + 2.48 * UP,
+                      stroke_width=3.3, color=BLUE_B)
+        opposite = DashedLine(at(-self.stats.r), at(-self.stats.r) + 2.48 * UP,
+                              dash_length=0.12, stroke_width=2.6, color=BLUE_B)
+        observed = text(f"Observed $r = {self.stats.r:.3f}$", -1.62, 0.47, BLUE_B)
+        pvalue = text(f'$ p_"MC" = ({int(self.stats.extreme)} + 1)/({len(self.sims)} + 1)'
+                      f' = {self.stats.p:.5f} $', -2.91, 1.07)
+        self.play(Write(title), FadeIn(axis), run_time=0.9)
+        self.play(LaggedStart(*(GrowFromEdge(bar, DOWN) for bar in bars),
+                              lag_ratio=0.08), run_time=1.7)
+        self.play(*(dot.animate.move_to(self.plot.at(x, y))
+                    for dot, x, y in zip(self.dots, self.x, self.y)),
+                  Create(actual), Write(observed), run_time=1.4)
+        self.play(Create(opposite), run_time=0.7)
+        self.wait(0.6)
+        self.play(Write(pvalue), run_time=1.4)
+        self.wait(2.3)
+        self.test_result = VGroup(title, axis, bars, actual, opposite, observed, pvalue)
+
+    def predict(self):
+        pass
+
+    def compare(self):
+        pass

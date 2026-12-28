@@ -71,6 +71,38 @@ def tick_labels(span, tick, places):
     return marks
 
 
+def session_plot(sessions):
+    """The final frame of section 5 is also the starting point of section 6."""
+    heading = midway("Did everyone take shorter steps?", 0.64, 3.05)
+    negative = int((sessions < 0).sum())
+    score = midway(f"{negative} of {len(sessions)} sessions below zero", 0.54, -2.79)
+    low = np.floor(min(-0.05, sessions.min()) * 20) / 20
+    high = np.ceil(max(0.05, sessions.max()) * 20) / 20
+
+    def at(x):
+        return 11.5 * ((x - low) / (high - low) - 0.5) * RIGHT + 0.94 * DOWN
+
+    axis = VGroup(Line(at(low), at(high), stroke_width=2))
+    for x in np.arange(np.ceil(low * 10), np.floor(high * 10) + 1) / 10:
+        text = f"{x:.1f}" if x else "0"
+        axis.add(Line(at(x), at(x) + 0.10 * DOWN, stroke_width=2),
+                 label(f"${text}$", 0.31, at(x) + 0.44 * DOWN))
+    zero = DashedLine(at(0), at(0) + 2.95 * UP, color=GREY_B, stroke_width=2)
+    left = label("Shorter", 0.47, at(low / 2) + 2.97 * UP, BLUE_B)
+    right = label("Longer", 0.47, at(high / 2) + 2.97 * UP, GOLD)
+
+    # Keep each x-coordinate exact. Stack only when two markers would overlap.
+    dots = VGroup()
+    for gap in sorted(sessions):
+        pos = at(gap) + 0.19 * UP
+        while any(np.linalg.norm(d.get_center() - pos) < 0.21 for d in dots):
+            pos += 0.22 * UP
+        colour = BLUE_B if gap < 0 else GOLD if gap > 0 else WHITE
+        dots.add(Dot(pos, radius=0.094, color=colour))
+
+    return heading, score, axis, zero, left, right, dots
+
+
 class PermutationTest(Scene):
     def construct(self):
         self.camera.background_color = BLACK
@@ -229,33 +261,7 @@ class PermutationTest(Scene):
 
     def by_session(self, sessions):
         # 3:00–3:05. Each point now represents one session, averaged over eight rounds.
-        heading = midway("Did everyone take shorter steps?", 0.64, 3.05)
-        negative = int((sessions < 0).sum())
-        score = midway(f"{negative} of {len(sessions)} sessions below zero", 0.54, -2.79)
-        low = np.floor(min(-0.05, sessions.min()) * 20) / 20
-        high = np.ceil(max(0.05, sessions.max()) * 20) / 20
-
-        def at(x):
-            return 11.5 * ((x - low) / (high - low) - 0.5) * RIGHT + 0.94 * DOWN
-
-        axis = VGroup(Line(at(low), at(high), stroke_width=2))
-        for x in np.arange(np.ceil(low * 10), np.floor(high * 10) + 1) / 10:
-            text = f"{x:.1f}" if x else "0"
-            axis.add(Line(at(x), at(x) + 0.10 * DOWN, stroke_width=2),
-                     label(f"${text}$", 0.31, at(x) + 0.44 * DOWN))
-        zero = DashedLine(at(0), at(0) + 2.95 * UP, color=GREY_B, stroke_width=2)
-        left = label("Shorter", 0.47, at(low / 2) + 2.97 * UP, BLUE_B)
-        right = label("Longer", 0.47, at(high / 2) + 2.97 * UP, GOLD)
-
-        # Keep each x-coordinate exact. Stack only when two markers would overlap.
-        dots = VGroup()
-        for gap in sorted(sessions):
-            pos = at(gap) + 0.19 * UP
-            while any(np.linalg.norm(d.get_center() - pos) < 0.21 for d in dots):
-                pos += 0.22 * UP
-            colour = BLUE_B if gap < 0 else GOLD if gap > 0 else WHITE
-            dots.add(Dot(pos, radius=0.094, color=colour))
-
+        heading, score, axis, zero, left, right, dots = session_plot(sessions)
         self.play(Write(heading), Create(axis), Create(zero), run_time=1.0)
         self.play(FadeIn(left), FadeIn(right),
                   LaggedStart(*(GrowFromCenter(dot) for dot in dots), lag_ratio=0.052),
