@@ -1,9 +1,9 @@
 #!/bin/sh
-# Double-click to render all sections, or run ./Render.command 4 for the expected step.
+# Double-click to render all sections, or run ./Render.command 5 for the permutation test.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p media/tmp
-export PATH="$PWD/.venv/bin:/opt/homebrew/bin:$PATH"
+export PATH="$PWD/.venv/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 export TMPDIR="$PWD/media/tmp" PYTHONDONTWRITEBYTECODE=1
 
 render_section() {
@@ -15,16 +15,24 @@ render_section() {
     printf 'Saved %s/%s.mp4\n' "$PWD" "$scene"
 }
 
+render_test() {
+    # A relative temp path also works when the iCloud folder contains spaces.
+    (cd .. && TMPDIR=video/media/tmp Rscript --vanilla video/section_05.R)
+    render_section section_05 PermutationTest
+}
+
 case "${1:-all}" in
     1) render_section section_01 OpeningPuzzle ;;
     2) render_section section_02 ScatterExperiment ;;
     3) render_section section_03 DotSpacing ;;
     4) render_section section_04 ExpectedStep ;;
+    5) render_test ;;
     all)
         render_section section_01 OpeningPuzzle
         render_section section_02 ScatterExperiment
         render_section section_03 DotSpacing
         render_section section_04 ExpectedStep
+        render_test
         ;;
-    *) echo "Usage: ./Render.command [1|2|3|4|all]" >&2; exit 1 ;;
+    *) echo "Usage: ./Render.command [1|2|3|4|5|all]" >&2; exit 1 ;;
 esac

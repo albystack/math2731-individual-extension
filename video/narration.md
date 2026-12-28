@@ -33,3 +33,14 @@
 | 2:06–2:15 | Each distance gets a weight of one nineteenth when it appears. And it appears one tenth of the time. |
 | 2:15–2:20 | So the exact answer is the average of all 190 distances. |
 | 2:20–2:25 | The recorded steps were shorter on average. Could that gap be down to chance? |
+
+# Section 5 — Testing the order
+
+| Film time | Voiceover |
+| --- | --- |
+| 2:25–2:32 | Across six hundred rounds, steps fell short by about nine per cent of the square’s width. |
+| 2:32–2:39 | I kept the dots fixed, shuffled their order independently within each round, and averaged the gaps again. |
+| 2:39–2:47 | I repeated this 9,999 times. Each simulation gives one mean gap. Look how tightly they cluster around zero. |
+| 2:47–2:55 | Let’s zoom out. Here’s our observed mean. No simulation got that far from zero in either direction. |
+| 2:55–3:00 | Counting the observed result once gives a p-value of one in ten thousand. |
+| 3:00–3:05 | Fifteen sessions showed longer steps. Did these preferences persist across conditions? |

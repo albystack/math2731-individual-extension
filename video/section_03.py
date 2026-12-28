@@ -45,9 +45,9 @@ def label(source, height, position, colour=WHITE, max_width=6.45):
     return text.move_to(position)
 
 
-def previous_frame():
-    """Use the last frame of section 2 only for the opening dissolve."""
-    movie = Path(__file__).with_name("ScatterExperiment.mp4")
+def previous_frame(filename="ScatterExperiment.mp4"):
+    """Use a preceding section's last frame for an opening dissolve."""
+    movie = Path(__file__).with_name(filename)
     if not movie.exists():
         return None
     with av.open(str(movie)) as source:
