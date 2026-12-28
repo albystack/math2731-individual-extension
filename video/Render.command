@@ -1,5 +1,5 @@
 #!/bin/sh
-# Double-click to render both sections, or run ./Render.command 2 for the experiment.
+# Double-click to render all sections, or run ./Render.command 3 for dot spacing.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p media/tmp
@@ -18,9 +18,11 @@ render_section() {
 case "${1:-all}" in
     1) render_section section_01 OpeningPuzzle ;;
     2) render_section section_02 ScatterExperiment ;;
+    3) render_section section_03 DotSpacing ;;
     all)
         render_section section_01 OpeningPuzzle
         render_section section_02 ScatterExperiment
+        render_section section_03 DotSpacing
         ;;
-    *) echo "Usage: ./Render.command [1|2|all]" >&2; exit 1 ;;
+    *) echo "Usage: ./Render.command [1|2|3|all]" >&2; exit 1 ;;
 esac

@@ -109,7 +109,7 @@ class DotSpacing(Scene):
         if still is not None:
             self.add(still)
         self.play(FadeOut(still) if still is not None else FadeIn(dots),
-                  Succession(Wait(0.4), Write(heading, run_time=0.8)), run_time=1.2)
+                  Succession(Wait(0.72), Write(heading, run_time=0.48)), run_time=1.2)
         self.play(start.animate.scale(1.55).set_color(GOLD), Write(name_1), run_time=0.5)
         self.play(sweep, Write(definition), run_time=1.4)
         self.play(end.animate.scale(1.45).set_color(BLUE_B), Write(name_2), Write(first),
@@ -136,7 +136,8 @@ class DotSpacing(Scene):
         equation[0].set_color(BLUE_B)
         equation[-6:].set_color(BLUE_B)
 
-        self.add(links[0])
+        # Mutual neighbours share a segment. Keep the first one highlighted.
+        self.add(links[0].set_z_index(1))
         self.play(
             FadeOut(VGroup(name_1, name_2, compass, first)),
             start.animate.scale(1 / 1.55).set_color(WHITE),
@@ -163,7 +164,7 @@ class DotSpacing(Scene):
 
         axes = VGroup(
             label("Visible", 0.46, LEFT_PANE + 3.21 * UP, BLUE_B),
-            label("Hidden", 0.42, LEFT_PANE + 3.56 * DOWN, GOLD),
+            label("Hidden", 0.42, LEFT_PANE + 3.51 * DOWN, GOLD),
         )
         for v in np.linspace(0, limit, 5):
             tick = lettering(f"${v:.2f}$", 0.23)
@@ -174,7 +175,7 @@ class DotSpacing(Scene):
                      tick.next_to(y, LEFT, buff=0.17))
         diagonal = DashedLine(origin, position(limit, limit), dash_length=0.10,
                               color=GREY_B, stroke_width=2)
-        equality = label("Equal spacing", 0.27, position(0.73 * limit, 0.61 * limit),
+        equality = label("Equal spacing", 0.27, position(0.74 * limit, 0.60 * limit),
                          GREY_B).rotate(PI / 4)
         x, y = paired[0]
         focus = Dot(position(x, y), radius=0.092).set_z_index(3)
