@@ -22,11 +22,11 @@ RIGHT_PANE = 3.20 * RIGHT
 COLOURS = {"visible": BLUE_B, "hidden": GOLD}
 
 
-def read_study():
+def read_study(*, all_modes=False):
     """Keep taps in order, with the demonstration session first in the overlay."""
     example = RESULTS / EXAMPLE
     files = sorted(f for f in RESULTS.iterdir() if f.suffix.lower() == ".csv" and f != example)
-    sessions, ids = [], set()
+    sessions, orders, ids = [], [], set()
     for file in [example, *files]:
         with file.open(encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
@@ -49,14 +49,14 @@ def read_study():
         # The phone uses a top-left origin. Centre the points and invert y for Manim.
         points = np.column_stack((xy[:, 0] - 0.5, 0.5 - xy[:, 1], np.zeros(len(xy))))
         sessions.append(points.reshape(8, 20, 3))
-        if file == example:
-            order = modes
-    if order[:2] != ["visible", "hidden"]:
+        orders.append(modes)
+    if orders[0][:2] != ["visible", "hidden"]:
         raise ValueError("The demonstration needs a visible and then a hidden round.")
     study = np.array(sessions)
     if len(np.unique(study, axis=0)) != len(study):
         raise ValueError("Duplicate tap sequences. Check the results folder.")
-    return order, study
+    # The spacing comparison needs the randomised order from every session.
+    return (np.array(orders) if all_modes else orders[0]), study
 
 
 def pane(centre):
