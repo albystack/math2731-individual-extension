@@ -1,0 +1,2 @@
+# Also install the Typst CLI (brew install typst on macOS).
+manim==0.19.0
