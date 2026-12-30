@@ -8,17 +8,17 @@ MATH2731 Computational Mathematics II · Durham University · Individual extensi
 
 ## Results
 
-**106 sessions · 848 rounds · 16,960 taps** · [Full results](summary.csv)
+**107 sessions · 856 rounds · 17,120 taps** · [Full results](summary.csv)
 
 | Question | Finding |
 | --- | --- |
-| [Did visibility affect spacing?](figures/scatter-03-spacing.pdf) | Spacing was greater in 93 sessions. The mean rose from 0.1028 to 0.1202, an increase of **16.92%**. |
-| [Did tap order matter?](figures/scatter-06-global-test.pdf) | The mean step was 0.31233. Shuffling the same dots gives an expected step of 0.41016. The difference is **9.78% of the square’s width**. |
-| [Were movements consistent?](figures/scatter-07-fingerprint.pdf) | Visible and hidden step gaps had the same sign in 97 sessions. Their correlation was **0.8743** (95% interval 0.8175 to 0.9191). |
+| [Did visibility affect spacing?](figures/scatter-03-spacing.pdf) | Spacing was greater in 94 sessions. The mean rose from 0.1030 to 0.1205, an increase of **17.02%**. |
+| [Did tap order matter?](figures/scatter-06-global-test.pdf) | The mean step was 0.31213. Shuffling the same dots gives an expected step of 0.41053. Recorded steps were shorter by **9.84% of the square’s width**. |
+| [Were movements consistent?](figures/scatter-07-fingerprint.pdf) | Visible and hidden step gaps had the same sign in 98 sessions. Their correlation was **0.8746** (95% interval 0.8177 to 0.9186). |
 
 Distances are fractions of the square’s width. The **step gap** is the recorded mean step minus its random-order expectation. A negative gap means shorter steps than expected.
 
-The visible-minus-hidden difference in spacing was +0.01741 (95% interval 0.01437 to 0.02052). For the step gap it was +0.00034 (−0.00863 to +0.00966). The dots were more spread out with feedback, while the change in step gap was uncertain.
+The visible-minus-hidden difference in spacing was +0.01753 (95% interval 0.01446 to 0.02060). For the step gap it was +0.00054 (−0.00859 to +0.00979). The dots were more spread out with feedback, while the change in step gap was uncertain.
 
 ### Can the visible score predict the hidden score?
 
@@ -26,11 +26,11 @@ I held out each session in turn and predicted its average hidden gap. Lower root
 
 | Prediction rule | RMSE |
 | --- | ---: |
-| Mean hidden score of the other 105 sessions | 0.09858 |
-| Linear regression fitted to those 105 sessions | 0.04849 |
-| Use the visible score directly | 0.04795 |
+| Mean hidden score of the other 106 sessions | 0.09835 |
+| Linear regression fitted to those 106 sessions | 0.04832 |
+| Use the visible score directly | 0.04777 |
 
-Regression reduced error by 50.81% against the training mean. [Copying the visible score](figures/scatter-10-prediction.pdf) worked just as well here. The two scores came from one sitting. A second visit would test whether this consistency lasts.
+Regression reduced error by 50.87% against the training mean. [Copying the visible score](figures/scatter-10-prediction.pdf) worked just as well here. Both scores came from the same sitting. A second visit would test whether this consistency lasts.
 
 ## Reproduce the results
 
@@ -64,11 +64,11 @@ Our group project simulated height differences under a common-mean model. Here, 
 <details>
 <summary>Recruitment, CSV format and exclusions</summary>
 
-Volunteers recruited through WhatsApp were asked to confirm they were at least 18, use the same phone and take part once. WhatsApp showed the sender to the researcher. The public files contain no names, device IDs or timestamps. A session code cannot verify a unique person.
+Volunteers recruited through WhatsApp were asked to confirm they were at least 18, use the same phone and take part once. WhatsApp showed the sender to the researcher. The public files contain no names, device IDs or timestamps. We can count sessions, but the codes cannot tell us whether anyone took part twice.
 
 Each CSV has 160 rows. The fields are `version`, `session`, `round`, `mode`, `tap`, `x` and `y`. Coordinates run from 0 to 1 with the origin at the top left.
 
-After inspecting the early returns, I excluded three sessions with at most three distinct locations in at least two rounds. The analysis flags new cases for review. The 106 included sessions retain 99 repeated taps across 13 sessions. [Omitting those sessions](figures/scatter-09-robustness.pdf) gave a similar correlation of 0.8752.
+After inspecting the early returns, I excluded three sessions with at most three distinct locations in at least two rounds. The analysis flags new cases for review. The 107 included sessions retain 99 repeated taps across 13 sessions. [Omitting those sessions](figures/scatter-09-robustness.pdf) gave a similar correlation of 0.8755.
 
 </details>
 
@@ -79,7 +79,7 @@ The [scene plan](video/plan.md) and [timed narration](video/narration.md) accomp
 <details>
 <summary>Rebuild the film on macOS</summary>
 
-Install R, Python, [Manim’s system dependencies](https://docs.manim.community/en/stable/installation.html) and the [Typst CLI](https://github.com/typst/typst). From the repository root, run
+Install R, Python, [Manim’s system dependencies](https://docs.manim.community/en/stable/installation.html) and the [Typst CLI](https://github.com/typst/typst). For a fresh checkout, run the following from the repository root.
 
 ```sh
 python3 -m venv video/.venv
@@ -95,6 +95,6 @@ Tested with Python 3.9.6, Manim 0.19.0, NumPy 2.0.2, PyAV 13.1.0 and Typst 0.15.
 
 ## Further reading
 
-- [Hübner (2022)](https://doi.org/10.1371/journal.pone.0276207) found shorter successive movements with visible dots in Experiment 1. In Scatter the raw step difference was +0.00494, with a 95% interval spanning zero.
+- [Hübner (2022)](https://doi.org/10.1371/journal.pone.0276207) found shorter successive movements with visible dots in Experiment 1. In Scatter the raw step difference was +0.00537, with a 95% interval spanning zero.
 - [Clark and Evans (1954)](https://doi.org/10.2307/1931034) discuss nearest-neighbour distance as a measure of spatial pattern.
 - [Phipson and Smyth (2010)](https://doi.org/10.2202/1544-6115.1585) explain the Monte Carlo p-value correction.

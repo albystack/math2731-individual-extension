@@ -2,7 +2,7 @@
 
 Can the visible rounds of a session predict how someone moves when the dots disappear?
 
-The [timed narration](narration.md) is for the 106-session film. The seven clips run for 4:45 in total.
+The [timed narration](narration.md) is for the 107-session film. The seven clips run for 4:45 in total.
 
 | Time | Section | What to show |
 | --- | --- | --- |

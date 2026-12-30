@@ -16,7 +16,7 @@
 | 0:33–0:41 | People tapped where they imagined raindrops landing. Earlier taps stayed visible on the left and disappeared on the right. |
 | 0:41–0:44 | Both rounds recorded twenty taps. |
 | 0:44–0:49 | Each session mixed four rounds of each kind in random order. |
-| 0:49–0:55 | That gave me 16,960 taps. Did seeing earlier dots change their spacing? |
+| 0:49–0:55 | That gave me 17,120 taps. Did visibility change their spacing? |
 
 # Section 3 — Dot spacing
 
@@ -25,7 +25,7 @@
 | 0:55–1:00 | Grow a circle around one dot until it touches its nearest neighbour. |
 | 1:00–1:05 | Average those twenty nearest distances. That’s the spacing for one round. |
 | 1:05–1:10 | Each point compares one session’s hidden and visible averages. |
-| 1:10–1:16 | Spacing increased in 93 sessions, by about seventeen per cent overall. |
+| 1:10–1:16 | Spacing increased in 94 sessions, by about seventeen per cent overall. |
 | 1:16–1:21 | Keep the twenty dots fixed and shuffle their order. |
 | 1:21–1:25 | The spacing stays the same. The average step changes. |
 
@@ -48,7 +48,7 @@
 
 | Film time | Voiceover |
 | --- | --- |
-| 2:25–2:32 | Across all 848 rounds, the shortfall averaged 9.8 per cent of the window’s width. |
+| 2:25–2:32 | Across 856 rounds, steps fell short by 9.8 per cent of the square’s width. |
 | 2:32–2:39 | I kept every dot fixed, shuffled the order independently within each round and averaged the gaps again. |
 | 2:39–2:47 | I repeated this nearly ten thousand times. Each simulation gives one mean gap. See how tightly they cluster around zero. |
 | 2:47–2:55 | Let’s zoom out. Here’s our observed mean. No simulation got that far from zero in either direction. |
@@ -60,11 +60,11 @@
 | Film time | Voiceover |
 | --- | --- |
 | 3:05–3:15 | Each point now represents one session. I averaged its four visible gaps and four hidden gaps separately. Here the sign flips. |
-| 3:15–3:22 | The signs matched in 97 sessions. The correlation was about 0.87. |
+| 3:15–3:22 | The signs matched in 98 sessions. The correlation was about 0.87. |
 | 3:22–3:31 | Does it matter which scores belong together? I kept the visible scores fixed and shuffled the hidden scores between sessions. |
 | 3:31–3:40 | In nearly a hundred thousand shuffles, no correlation was as far from zero as the one we observed. |
 | 3:40–3:45 | Could we predict the hidden score? Let’s leave out our example session. |
-| 3:45–3:51 | I fitted a line to the other 105 sessions and used our visible score. |
+| 3:45–3:51 | I fitted a line to the other 106 sessions and used our visible score. |
 | 3:51–3:56 | We predicted a negative score. The actual score was positive. |
 | 3:56–4:05 | I refitted the line for every held-out session. To measure error, I averaged the squared mistakes and took the square root. |
 | 4:05–4:10 | Compared with the other sessions’ mean, regression roughly halved the error. |
