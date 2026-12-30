@@ -205,6 +205,10 @@ class DotSpacing(Scene):
         # 1:09.3–1:15.8  Above y = x, the visible rounds were more spread out.
         higher = paired[:, 1] > paired[:, 0]
         means = paired.mean(axis=0)
+        summary = Path(__file__).parent / "media" / "spacing" / "summary.csv"
+        stats = np.genfromtxt(summary, names=True, delimiter=",").view(np.recarray)
+        np.testing.assert_allclose([len(paired), *means, means[1] - means[0]],
+                                   [stats.sessions, stats.hidden, stats.visible, stats.difference])
         change = 100 * (means[1] / means[0] - 1)
         heading = label("Mean spacing", 0.60, centre + 2.36 * UP)
         averages = VGroup(*(label(f"${score:.4f}$", 0.45, value.get_center())
@@ -212,9 +216,12 @@ class DotSpacing(Scene):
         points = VGroup(*(Dot(position(*p), radius=0.057, color=WHITE,
                               stroke_color=BLACK, stroke_width=0.85)
                           for p in paired)).set_z_index(2)
-        count = label(f"{higher.sum()} of {len(paired)} sessions above the line",
-                      0.39, centre + 2.37 * DOWN)
-        gain = label(f"${change:+.1f}%$", 0.73, centre + 1.40 * DOWN, BLUE_B)
+        count = label(f"{higher.sum()} of {len(paired)} above the line",
+                      0.38, centre + 3.00 * DOWN)
+        gain = label(f"${stats.difference:+.4f}$  (${change:+.1f}%$)",
+                     0.53, centre + 1.17 * DOWN, BLUE_B)
+        interval = label(f"95% CI for difference  [${stats.lower:.4f}, {stats.upper:.4f}$]",
+                         0.34, centre + 2.06 * DOWN, GREY_B, max_width=6.2)
         region = Polygon(origin, position(limit, limit), position(0, limit),
                          fill_color=BLUE_B, fill_opacity=0.10, stroke_width=0).set_z_index(-1)
         self.play(FadeOut(guides), FadeOut(note), FadeOut(miniatures),
@@ -228,12 +235,12 @@ class DotSpacing(Scene):
         )
         self.play(FadeIn(region), *(d.animate.set_color(BLUE_B) for d, up in zip(points, higher)
                                     if up), Write(count), run_time=1.1)
-        self.play(Write(gain), run_time=0.8)
+        self.play(Write(gain), FadeIn(interval), run_time=0.8)
         self.wait(2.3)
 
         # 1:15.8–1:16.4  Leave the window in place for the two paths.
         self.play(FadeOut(VGroup(points, axes, region, diagonal, equality, heading,
-                                 names, averages, gain, count)), run_time=0.6)
+                                 names, averages, gain, interval, count)), run_time=0.6)
 
     def change_order(self, frame, points, spacing):
         # 1:16.4–1:25  The locations are fixed, but the consecutive steps change.

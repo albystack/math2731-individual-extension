@@ -33,6 +33,11 @@ def read_data():
     np.testing.assert_allclose([np.corrcoef(x, y[p])[0, 1] for p in orders], sims[:len(orders)])
     np.testing.assert_allclose(scores.predicted, scores.intercept + scores.slope * x)
     np.testing.assert_allclose(scores.baseline, (sum(y) - y) / (len(y) - 1))
+    np.testing.assert_allclose(scores.direct, x)
+    for prediction, rmse in ((scores.baseline, stats.baseline_rmse),
+                             (scores.predicted, stats.model_rmse),
+                             (scores.direct, stats.direct_rmse)):
+        np.testing.assert_allclose(np.sqrt(np.mean((y - prediction)**2)), rmse)
     if len(x) != stats.sessions or (abs(sims) >= abs(stats.r) - 1e-12).sum() != stats.extreme:
         raise ValueError("Rebuild prediction data with ./Render.command 6.")
     return scores, stats, rounds, orders, sims, demo
@@ -287,7 +292,7 @@ class PredictingMovement(Scene):
                     color=BLUE_B, stroke_width=3.1)
 
     def residuals(self, predictions, colour):
-        # Both errors are drawn at each session's own visible score.
+        # Draw each error at that session's own visible score.
         errors = VGroup()
         for i in np.argsort(self.x):
             x = self.x[i]
@@ -326,31 +331,41 @@ class PredictingMovement(Scene):
         # 4:05–4:15. Compare errors on the same held-out sessions.
         base = float(self.stats.baseline_rmse)
         model = float(self.stats.model_rmse)
+        direct = float(self.stats.direct_rmse)
         baseline_errors = self.residuals(self.scores.baseline, GOLD)
-        header = text("Prediction error", 2.77, 0.62)
-        subtitle = text("Leave-one-out RMSE", 1.93, 0.36, GREY_B)
-        scale = 4.26 / max(base, model)
+        regression_errors = self.residuals(self.scores.predicted, BLUE_B)
+        copy_errors = self.residuals(self.scores.direct, WHITE)
+        low, high = self.plot.low, self.plot.high
+        identity = DashedLine(self.plot.at(low, low), self.plot.at(high, high),
+                              color=WHITE, dash_length=0.09, stroke_width=2.2)
+        header = text("Prediction error", 2.97, 0.59)
+        subtitle = text("Leave-one-out RMSE", 2.18, 0.35, GREY_B)
+        scale = 3.94 / max(base, model, direct)
 
         def metric(title, y, value, colour):
-            start = CENTRE + 2.95 * LEFT + y * UP
-            caption = text(title, y + 0.51, 0.38, colour).align_to(start, LEFT)
-            bar = Rectangle(width=scale * value, height=0.27, fill_color=colour,
+            start = CENTRE + 2.92 * LEFT + y * UP
+            caption = text(title, y + 0.50, 0.36, colour).align_to(start, LEFT)
+            bar = Rectangle(width=scale * value, height=0.25, fill_color=colour,
                             fill_opacity=0.91, stroke_width=0).move_to(start, aligned_edge=LEFT)
-            number = text(f"${value:.4f}$", y, 0.36).shift(2.34 * RIGHT)
+            number = text(f"${value:.5f}$", y, 0.33).shift(2.12 * RIGHT)
             return caption, bar, number
 
-        mean_name, long_bar, larger = metric(f"Mean of the other {self.n - 1}", 0.55, base, GOLD)
-        fit_name, short_bar, smaller = metric("Using the visible score", -0.88, model, BLUE_B)
-        change = text(f"${self.stats.rmse_reduction_pct:.1f}%$ lower RMSE", -2.02, 0.50, BLUE_B)
-        closer = text(f"Closer in {int(self.stats.model_closer)} of {self.n} sessions", -3.01, 0.38)
+        mean_name, long_bar, larger = metric(f"Mean of the other {self.n - 1}", 0.98, base, GOLD)
+        fit_name, short_bar, smaller = metric("Linear regression", -0.32, model, BLUE_B)
+        copy_name, copy_bar, copied = metric("Copy the visible score   $hat(H) = V$",
+                                            -1.62, direct, WHITE)
+        note = text("Lower error is better", -2.91, 0.38, GREY_B)
         self.play(FadeOut(self.cv_text), run_time=0.5)
         self.play(FadeIn(header), FadeIn(subtitle), FadeIn(mean_name),
-                  ReplacementTransform(self.model_errors, baseline_errors), run_time=1.3)
-        self.play(GrowFromEdge(long_bar, LEFT), Write(larger), run_time=0.9)
-        self.wait(0.8)
-        self.play(FadeIn(fit_name), ReplacementTransform(baseline_errors,
-                  self.residuals(self.scores.predicted, BLUE_B)), run_time=1.2)
-        self.play(GrowFromEdge(short_bar, LEFT), Write(smaller), run_time=0.9)
-        self.play(Write(change), run_time=1.1)
-        self.play(FadeIn(closer), run_time=0.7)
+                  ReplacementTransform(self.model_errors, baseline_errors), run_time=1.0)
+        self.play(GrowFromEdge(long_bar, LEFT), Write(larger), run_time=0.8)
+        self.wait(0.5)
+        self.play(FadeIn(fit_name), ReplacementTransform(baseline_errors, regression_errors),
+                  run_time=0.9)
+        self.play(GrowFromEdge(short_bar, LEFT), Write(smaller), run_time=0.8)
+        self.wait(0.6)
+        self.play(FadeIn(copy_name), Create(identity),
+                  ReplacementTransform(regression_errors, copy_errors), run_time=0.9)
+        self.play(GrowFromEdge(copy_bar, LEFT), Write(copied), run_time=0.8)
+        self.play(FadeIn(note), run_time=0.6)
         self.wait(2.6)

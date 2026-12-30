@@ -210,30 +210,34 @@ plot_robustness <- function(results) {
   text(limits[2], y + 0.26, values, adj = 1, col = "grey25", cex = size)
 }
 
-# Each point compares two predictions for the same held-out session.
+# The same session is shown in both panels. Below the diagonal, the rule
+# on the vertical axis is closer to the true hidden score.
 plot_prediction_errors <- function(scores) {
-  baseline <- abs(scores$hidden - scores$baseline)
-  model <- abs(scores$hidden - scores$predicted)
-  limits <- c(0, 1.08 * max(baseline, model, 0.001))
-
-  # The diagonal marks equal errors. Lower absolute error is better.
-  outcome <- ifelse(model < baseline, 1L, ifelse(model > baseline, 2L, 3L))
+  errors <- abs(scores$hidden - cbind(scores$baseline, scores$predicted, scores$direct))
+  limits <- c(0, 1.08 * max(errors, 0.001))
   colours <- c(teal, orange, "grey50")
-  counts <- tabulate(outcome, nbins = 3)
-  labels <- c("Regression closer", "Mean closer", "Equal errors")
-
-  par(pty = "s")
-  plot(baseline, model, type = "n", xlim = limits, ylim = limits,
-       xaxs = "r", yaxs = "r", asp = 1, las = 1,
-       main = "Predicting movement with hidden dots",
-       xlab = "Absolute error using the training mean",
-       ylab = "Absolute error using the visible score")
-  mtext(sprintf("Each point is one of %d held-out sessions.", nrow(scores)),
-        side = 3, line = 0.4, cex = 0.85)
-  abline(a = 0, b = 1, col = "grey50", lty = 2, lwd = 1.5)
-  points(baseline, model, pch = 21, bg = colours[outcome], col = "white", cex = 1.4)
-  legend("topleft", legend = sprintf("%s (%d)", labels, counts)[counts > 0],
-         pch = 19, col = colours[counts > 0], bty = "n", cex = 0.85)
+  panel <- function(x, y, x_name, y_name, title) {
+    outcome <- ifelse(y < x, 1L, ifelse(y > x, 2L, 3L))
+    counts <- tabulate(outcome, nbins = 3)
+    labels <- c(paste(y_name, "closer"), paste(x_name, "closer"), "Equal errors")
+    plot(x, y, type = "n", xlim = limits, ylim = limits, asp = 1, las = 1,
+         main = title, xlab = paste(x_name, "absolute error"),
+         ylab = paste(y_name, "absolute error"))
+    abline(0, 1, col = "grey50", lty = 2)
+    points(x, y, pch = 21, bg = colours[outcome], col = "white", cex = 1.15)
+    legend("topleft", legend = sprintf("%s (%d)", labels, counts)[counts > 0],
+           pch = 19, col = colours[counts > 0], bty = "n", cex = 0.82)
+  }
+  par(mfrow = c(1, 2), pty = "s", mar = c(3.8, 4.3, 2.3, 1.2), oma = c(2.5, 0, 3, 0))
+  panel(errors[, 1], errors[, 2], "Training mean", "Regression", "Does the visible score help?")
+  panel(errors[, 2], errors[, 3], "Regression", "Direct", "Does the fitted line help?")
+  mtext(sprintf("Predicting the hidden score in %d held-out sessions", nrow(scores)),
+        outer = TRUE, side = 3, line = 1.25, font = 2, cex = 1.05)
+  mtext("Each dot represents one session. The direct rule uses the visible score unchanged.",
+        outer = TRUE, side = 3, line = 0.05, cex = 0.87)
+  rmse <- sqrt(colMeans(errors^2))
+  mtext(sprintf("RMSE     Training mean  %.5f       Regression  %.5f       Direct  %.5f",
+                rmse[1], rmse[2], rmse[3]), outer = TRUE, side = 1, line = 0.45, cex = 0.9)
 }
 
 # Build all ten PDFs before replacing the previous set.
@@ -274,7 +278,8 @@ export_figures <- function() {
   save_report_plot("07-fingerprint", plot_fingerprint)
   save_plot("08-correlation-test", plot_correlation_test, height = 5.5)
   save_plot("09-robustness", function() plot_robustness(robustness), height = 5)
-  save_plot("10-prediction", function() plot_prediction_errors(cv_predictions[[1]]))
+  save_plot("10-prediction", function() plot_prediction_errors(cv_predictions[[1]]),
+            width = 10.5, height = 6.65)
 
   # Only remove old Scatter exports. Leave other files in this folder alone.
   current <- list.files(staging)

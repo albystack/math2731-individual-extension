@@ -29,8 +29,20 @@ mean_nn_visible <- mean(nn_by_mode[, "visible"])
 mean_nn_hidden <- mean(nn_by_mode[, "hidden"])
 nn_percentage <- 100 * (mean_nn_visible - mean_nn_hidden) / mean_nn_hidden
 
+# Each observation here is a whole session's visible-minus-hidden difference.
+# Resampling these differences keeps the two conditions and all eight rounds together.
+B_boot <- 10000L
+mean_interval <- function(differences, B = B_boot) {
+  draws <- replicate(B, mean(sample(differences, replace = TRUE)))
+  quantile(draws, c(0.025, 0.975), names = FALSE)
+}
+set.seed(273108)
+spacing_ci <- mean_interval(nn_difference)
+
 cat(sprintf("\nMean edge distance: %.4f (uniform %.4f)\n", observed_edge, expected_edge))
 cat(sprintf("Mean spacing: %.4f visible, %.4f hidden (%+.2f%%)\n",
             mean_nn_visible, mean_nn_hidden, nn_percentage))
 cat(sprintf("Greater spacing with visible dots: %d of %d sessions\n",
             sum(nn_difference > 0), n_sessions))
+cat(sprintf("Mean paired spacing difference: %+.5f (95%% bootstrap CI [%.5f, %.5f])\n",
+            mean(nn_difference), spacing_ci[1], spacing_ci[2]))

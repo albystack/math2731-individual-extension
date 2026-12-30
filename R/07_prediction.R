@@ -8,6 +8,9 @@ leave_one_out <- function(scores) {
   n <- nrow(scores)
   scores$predicted <- rep(NA_real_, n)
   scores$baseline <- rep(NA_real_, n)
+  # The visible score is available for the held-out session. An identity
+  # prediction needs no training and tests how much the fitted line adds.
+  scores$direct <- scores$visible
   if (n < 3) {
     warning("At least three sessions are needed for leave-one-out regression.")
     return(scores)
@@ -43,6 +46,7 @@ cv_predictions <- lapply(sensitivity_groups, function(group) {
 prediction_summary <- function(scores) {
   model_error <- scores$hidden - scores$predicted
   baseline_error <- scores$hidden - scores$baseline
+  direct_error <- scores$hidden - scores$direct
   model_rmse <- sqrt(mean(model_error^2))
   baseline_rmse <- sqrt(mean(baseline_error^2))
 
@@ -55,10 +59,14 @@ prediction_summary <- function(scores) {
     sessions = nrow(scores),
     model_rmse = model_rmse,
     baseline_rmse = baseline_rmse,
+    direct_rmse = sqrt(mean(direct_error^2)),
     rmse_reduction_pct = reduction,
     model_mae = mean(abs(model_error)),
     baseline_mae = mean(abs(baseline_error)),
-    model_closer = sum(abs(model_error) < abs(baseline_error))
+    direct_mae = mean(abs(direct_error)),
+    model_closer = sum(abs(model_error) < abs(baseline_error)),
+    direct_closer = sum(abs(direct_error) < abs(baseline_error)),
+    direct_beats_model = sum(abs(direct_error) < abs(model_error))
   )
 }
 
@@ -66,5 +74,6 @@ cv_summary <- do.call(rbind, lapply(cv_predictions, prediction_summary))
 stopifnot(identical(cv_summary$sessions, robustness$sessions))
 
 cat("\nLeave-one-out prediction of hidden step gaps\n")
-cat("The baseline uses the mean hidden score of the other sessions.\n")
+cat("Baseline = other sessions' hidden mean. Model = fitted line. Direct = visible score.\n")
+cat("Closer counts compare each rule to the baseline. Ties count as wins for neither.\n")
 print(round(cv_summary, 4))

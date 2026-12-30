@@ -26,8 +26,6 @@ sensitivity_groups <- sensitivity_groups[!duplicated(sensitivity_groups)]
 # 6.2 Paired bootstrap for the visible and hidden movement scores
 # Each session supplies one pair of scores. Sampling the same index
 # for both scores preserves the pairing that section 5 shuffled.
-B_boot <- 10000L
-
 paired_bootstrap <- function(x, y, B) {
   n <- length(x)
   stopifnot(identical(names(x), names(y)), length(y) == n)
@@ -85,6 +83,26 @@ cat("Sessions flagged for using at most 3 positions in at least 2 rounds:",
 cat("95% percentile intervals for Pearson's r from", B_boot, "paired resamples per group\n")
 print(round(robustness, 4))
 
-# Retain the spacing scores for sessions with no within-round repeats.
-nn_filtered <- nn_by_mode[no_repeats, , drop = FALSE]
-nn_diff_filtered <- nn_filtered[, "visible"] - nn_filtered[, "hidden"]
+# 6.4 Compare feedback on the final pattern with feedback on movement.
+# The difference in raw steps includes any change in the geometry of the dots.
+mode_contrast <- function(pairs, interval = NULL) {
+  delta <- pairs[, "visible"] - pairs[, "hidden"]
+  if (is.null(interval)) interval <- mean_interval(delta)
+  c(hidden = mean(pairs[, "hidden"]), visible = mean(pairs[, "visible"]),
+    difference = mean(delta), lower_95 = interval[1], upper_95 = interval[2])
+}
+set.seed(273110)
+by_condition <- function(values) {
+  tapply(values, list(round_paths$session, round_paths$mode), mean)
+}
+feedback <- rbind(
+  spacing = mode_contrast(nn_by_mode, spacing_ci),
+  observed_step = mode_contrast(by_condition(round_paths$observed_step)),
+  expected_step = mode_contrast(by_condition(round_paths$expected_step)),
+  step_gap = mode_contrast(gap_by_mode)
+)
+stopifnot(isTRUE(all.equal(unname(feedback["observed_step", "difference"] -
+                                  feedback["expected_step", "difference"]),
+                           unname(feedback["step_gap", "difference"]))))
+cat("\nFeedback effects (visible minus hidden), 95% paired bootstrap intervals\n")
+print(round(feedback, 5))

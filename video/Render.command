@@ -15,6 +15,11 @@ render_section() {
     printf 'Saved %s/%s.mp4\n' "$PWD" "$scene"
 }
 
+render_spacing() {
+    (cd .. && TMPDIR=video/media/tmp Rscript --vanilla video/section_03.R)
+    render_section section_03 DotSpacing
+}
+
 render_test() {
     # A relative temp path also works when the iCloud folder contains spaces.
     (cd .. && TMPDIR=video/media/tmp Rscript --vanilla video/section_05.R)
@@ -29,7 +34,7 @@ render_prediction() {
 case "${1:-all}" in
     1) render_section section_01 OpeningPuzzle ;;
     2) render_section section_02 ScatterExperiment ;;
-    3) render_section section_03 DotSpacing ;;
+    3) render_spacing ;;
     4) render_section section_04 ExpectedStep ;;
     5) render_test ;;
     6) render_prediction ;;
@@ -38,7 +43,7 @@ case "${1:-all}" in
     all)
         render_section section_01 OpeningPuzzle
         render_section section_02 ScatterExperiment
-        render_section section_03 DotSpacing
+        render_spacing
         render_section section_04 ExpectedStep
         render_test
         render_prediction
