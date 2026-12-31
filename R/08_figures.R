@@ -34,14 +34,15 @@ plot_spacing <- function() {
   par(pty = "s")
   limits <- c(0, 1.05 * max(nn_by_mode))
   plot(nn_by_mode[, "hidden"], nn_by_mode[, "visible"], type = "n",
-       xlim = limits, ylim = limits, asp = 1, xlab = "Hidden", ylab = "Visible")
+       xlim = limits, ylim = limits, asp = 1,
+       xlab = "Hidden spacing", ylab = "Visible spacing")
   abline(0, 1, col = "grey45", lty = 2, lwd = 1.2)
   points(nn_by_mode[, "hidden"], nn_by_mode[, "visible"],
          pch = 21, bg = blue, col = "white", cex = 1.08)
 }
 
 plot_paths <- function() {
-  par(mfrow = c(2, 2), pty = "s", mar = c(3, 3, 3, 1))
+  par(mfrow = c(2, 2), pty = "s", mar = c(3, 3, 3, 1), oma = c(2, 0, 0, 0))
   for (i in seq_along(selected_sessions)) {
     d <- subset(data, session == selected_sessions[i] & round == 1)
     plot(d$x, d$y, type = "l", col = "grey65", xlim = c(0, 1), ylim = c(1, 0),
@@ -49,11 +50,15 @@ plot_paths <- function() {
          main = sprintf("Session %d - %s", i, d$mode[1]))
     points(d$x, d$y, pch = 19, col = blue)
     ends <- c(1, nrow(d))
-    points(d$x[ends], d$y[ends], pch = 21, bg = c(teal, orange), col = "white", cex = 1.8)
+    points(d$x[ends], d$y[ends], pch = c(24, 22), bg = c(teal, orange), col = "white", cex = 1.8)
     label <- sprintf("Mean step = %.4f", mean_step(d))
     if (mean_step(d) == 0) label <- "20 taps at one position"
     mtext(label, side = 1, line = 2, cex = 0.8)
   }
+  legend(grconvertX(0.5, "ndc", "user"), grconvertY(0.024, "ndc", "user"),
+         c("First tap", "Last tap"), pch = c(24, 22), pt.bg = c(teal, orange),
+         col = "white", pt.cex = 1.6, bty = "n", xpd = NA, horiz = TRUE,
+         xjust = 0.5, yjust = 0.5)
 }
 
 # The horizontal scale includes both the null distribution and the observed value.
@@ -64,7 +69,8 @@ null_histogram <- function(simulated, observed, title, label, limit, p) {
        ylab = "Probability density")
   abline(v = 0, col = "grey35", lty = 2)
   abline(v = observed, col = orange, lwd = 2)
-  mtext(sprintf("Observed = %.4f     Two-sided p = %g", observed, p), side = 3, cex = 0.85)
+  mtext(sprintf("Observed = %.4f     Two-sided p = %s", observed, format(p, scientific = FALSE)),
+        side = 3, cex = 0.85)
 }
 
 # Keep the key below the axis so it never covers the tails of a distribution.
@@ -114,7 +120,9 @@ plot_global_test <- function() {
   report_axes(top = if (show_detail) 0.6 else 1.6)
   plot(bins, freq = FALSE, xlim = limits, ylim = c(0, height),
        xaxs = "i", yaxs = "i", col = "#93B7D2", border = NA,
-       main = "", xlab = "Mean step gap", ylab = "Density")
+       main = "", xlab = "Mean step gap", ylab = "Density", xaxt = "n")
+  # Keep zero visible on the full scale even when the observation is far away.
+  axis(1, at = pretty(limits, n = 3))
   abline(v = null_interval, col = "grey45", lty = 2, lwd = 1.2)
   curve(dnorm(x, sd = se), from = -span, to = span, add = TRUE, col = blue, lwd = 1.5)
   abline(v = G_global_obs, col = orange, lwd = 1.9)
@@ -125,11 +133,11 @@ plot_global_test <- function() {
     return(invisible(NULL))
   }
 
-  text(mean(gap), 0.895 * height, label, cex = 0.9, col = orange)
+  text(mean(gap), 0.90 * height, label, cex = 0.9, col = orange)
 
   # Convert the free space in data units to a plotting region inside the frame.
-  inset_x <- mean(gap) + c(-1, 1) * 0.265 * diff(limits)
-  inset_y <- c(0.235, 0.625) * height
+  inset_x <- mean(gap) + c(-1, 1) * 0.40 * diff(gap)
+  inset_y <- c(0.20, 0.655) * height
   par(plt = c(grconvertX(inset_x, to = "nfc"), grconvertY(inset_y, to = "nfc")),
       new = TRUE)
   plot(bins, freq = FALSE, xlim = c(-span, span), ylim = c(0, height),
@@ -139,8 +147,8 @@ plot_global_test <- function() {
   abline(v = null_interval, col = "grey45", lty = 2)
   curve(dnorm(x, sd = se), add = TRUE, col = blue, lwd = 1.2)
   ticks <- c(-1, 0, 1) * signif(0.62 * span, 1)
-  axis(1, at = ticks, labels = as.character(ticks), cex.axis = 0.85)
-  mtext("Null (magnified)", side = 3, line = 0.32, cex = 0.86)
+  axis(1, at = ticks, labels = as.character(ticks), cex.axis = 0.9)
+  mtext("Shuffles (zoom)", side = 3, line = 0.25, cex = 0.9)
   box(col = "grey65", lwd = 0.75)
 }
 
@@ -149,7 +157,7 @@ plot_fingerprint <- function() {
   par(pty = "s")
   limits <- range(gap_by_mode, 0)
   plot(gap_visible, gap_hidden, type = "n", asp = 1, xlim = limits, ylim = limits,
-       xlab = "Mean gap (visible)", ylab = "Mean gap (hidden)")
+       xlab = "Visible step gap", ylab = "Hidden step gap")
   abline(h = 0, v = 0, col = "grey85", lty = 2)
   abline(0, 1, col = "grey45", lty = 2, lwd = 1.2)
   abline(fingerprint_model, col = orange, lwd = 1.6)
@@ -188,7 +196,7 @@ plot_robustness <- function(results) {
   points(results$pearson_r, y, pch = 21, bg = colours, col = "white", cex = 1.7)
 
   labels <- sprintf("%s (n = %d)", rownames(results), results$sessions)
-  values <- sprintf("%.3f  [%.3f, %.3f]", results$pearson_r, results$lower_95, results$upper_95)
+  values <- sprintf("%.4f  [%.4f, %.4f]", results$pearson_r, results$lower_95, results$upper_95)
   label_width <- max(strwidth(labels, font = 2) + strwidth(values))
   size <- min(0.85, 0.94 * diff(limits) / label_width)
   text(limits[1], y + 0.26, labels, adj = 0, col = colours, font = 2, cex = size)
