@@ -44,6 +44,7 @@ summary_values <- c(
   mean_step = mean(round_paths$observed_step), random_order_mean = mean(round_paths$expected_step),
   mean_gap = G_global_obs, shorter = sum(session_gap < 0), longer = sum(session_gap > 0),
   order_draws = B, order_extreme = global_extreme, order_p = global_p_value,
+  order_sd = sd(G_global_sim), order_sd_theory = order_null_sd,
   both_shorter = both_shorter, both_longer = both_longer, same_sign = same_direction,
   visible_shorter = visible_shorter, hidden_shorter = hidden_shorter,
   visible_longer = visible_longer, hidden_longer = hidden_longer,

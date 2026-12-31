@@ -93,20 +93,6 @@ plot_round_test <- function() {
   plot_key(c("Observed gap", "Opposite threshold"), c(orange, orange), c(1, 2))
 }
 
-# Conditional variance of the mean step for one randomly ordered round.
-step_variance <- function(d) {
-  n <- nrow(d)
-  w <- as.matrix(dist(d[c("x", "y")]))
-  w <- w - mean(w[upper.tri(w)])
-  diag(w) <- 0
-
-  # For two distinct pairs, the chance both are consecutive is 2/(n(n-1))
-  # if they share a tap and 4/(n(n-1)) otherwise. Grouping the cross terms
-  # by their shared tap gives the variance of the centred path length.
-  path_var <- (sum(w^2) - 2 * sum(rowSums(w)^2) / (n - 1)) / n
-  path_var / (n - 1)^2
-}
-
 plot_global_test <- function() {
   bins <- hist(G_global_sim, breaks = 35, plot = FALSE)
   span <- max(abs(bins$breaks))
@@ -122,8 +108,7 @@ plot_global_test <- function() {
   show_detail <- diff(gap) > 0.62 * diff(limits)
 
   # Both views use the same bins, density scale and normal approximation.
-  variances <- vapply(rounds, step_variance, numeric(1))
-  se <- sqrt(sum(variances)) / length(rounds)
+  se <- order_null_sd
   height <- 1.10 * max(bins$density, dnorm(0, sd = se))
 
   report_axes(top = if (show_detail) 0.6 else 1.6)

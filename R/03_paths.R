@@ -11,6 +11,20 @@ expected_step <- function(d) {
   mean(dist(d[c("x", "y")]))
 }
 
+# Conditional variance of the mean step for one randomly ordered round.
+step_variance <- function(d) {
+  n <- nrow(d)
+  w <- as.matrix(dist(d[c("x", "y")]))
+  w <- w - mean(w[upper.tri(w)])
+  diag(w) <- 0
+
+  # For two distinct pairs, the chance both are consecutive is 2/(n(n-1))
+  # if they share a tap and 4/(n(n-1)) otherwise. Grouping the cross terms
+  # by their shared tap gives the variance of the centred path length.
+  path_var <- (sum(w^2) - 2 * sum(rowSums(w)^2) / (n - 1)) / n
+  path_var / (n - 1)^2
+}
+
 round_paths <- round_spacing[c("session", "round", "mode")]
 round_paths$observed_step <- vapply(rounds, mean_step, numeric(1))
 round_paths$expected_step <- vapply(rounds, expected_step, numeric(1))
@@ -19,10 +33,13 @@ round_paths$expected_step <- vapply(rounds, expected_step, numeric(1))
 round_paths$step_gap <- round_paths$observed_step - round_paths$expected_step
 session_gap <- with(round_paths, tapply(step_gap, session, mean))
 
+# Under the conditional null the rounds are shuffled independently. Subtracting
+# each fixed expectation changes the mean of a step, but leaves its variance.
+round_variances <- vapply(rounds, step_variance, numeric(1))
+order_null_sd <- sqrt(sum(round_variances)) / length(rounds)
+
 set.seed(2731)
 selected_sessions <- sample(session_ids, 4)
-first_rounds <- subset(round_paths, round == 1)
-example_paths <- first_rounds[match(selected_sessions, first_rounds$session), ]
 
 cat(sprintf("\nMean step: %.4f observed, %.4f under random ordering\n",
             mean(round_paths$observed_step), mean(round_paths$expected_step)))

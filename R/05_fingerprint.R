@@ -11,6 +11,7 @@ r_spearman <- cor(gap_visible, gap_hidden, method = "spearman")
 same_direction <- sum(gap_visible * gap_hidden > 0)
 both_shorter <- sum(gap_visible < 0 & gap_hidden < 0)
 both_longer <- sum(gap_visible > 0 & gap_hidden > 0)
+
 # Under a random pairing, each visible score has an equal chance of receiving
 # any hidden score. Exact zeros count as neither shorter nor longer.
 visible_shorter <- sum(gap_visible < 0)
@@ -25,13 +26,12 @@ fingerprint_model <- lm(gap_hidden ~ gap_visible)
 set.seed(273106)
 B_cor <- 99999
 r_sim <- replicate(B_cor, cor(gap_visible, gap_hidden[sample.int(n_sessions)]))
-cor_extreme <- count_extreme(r_sim, r_pearson)
-cor_p_value <- (cor_extreme + 1) / (B_cor + 1)
-cor_null_interval <- quantile(r_sim, c(0.025, 0.975))
+pairing_test <- permutation_test(r_sim, r_pearson)
+cor_extreme <- pairing_test$extreme
+cor_p_value <- pairing_test$p
 
 # Under random pairing, the variance of Pearson's r is 1 / (n - 1).
 theoretical_cor_sd <- 1 / sqrt(n_sessions - 1)
-cor_sd_error <- 100 * abs(sd(r_sim) - theoretical_cor_sd) / theoretical_cor_sd
 
 cat(sprintf("\nPearson r = %.4f, Spearman rho = %.4f, permutation p = %g\n",
             r_pearson, r_spearman, cor_p_value))

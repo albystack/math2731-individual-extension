@@ -18,6 +18,8 @@
 "order_draws",9999
 "order_extreme",0
 "order_p",1e-04
+"order_sd",0.00129779129122398
+"order_sd_theory",0.00129364154356682
 "both_shorter",86
 "both_longer",12
 "same_sign",98
