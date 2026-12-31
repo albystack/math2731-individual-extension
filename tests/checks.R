@@ -1,9 +1,10 @@
-# Run from the project root. This checks the published results without writing any files.
+# Run from the project root. Add --full to replay the shuffles and bootstraps.
 snapshot <- read.csv("summary.csv")
-stopifnot(!anyDuplicated(snapshot$metric))
+stopifnot(!anyDuplicated(snapshot$metric), is.numeric(snapshot$value))
 saved <- setNames(snapshot$value, snapshot$metric)
 check <- function(name, value) {
-  if (!isTRUE(all.equal(as.numeric(saved[name]), as.numeric(value), tolerance = 1e-10))) {
+  if (!name %in% names(saved) ||
+      !isTRUE(all.equal(as.numeric(saved[name]), as.numeric(value), tolerance = 1e-10))) {
     stop("Check ", name, " in summary.csv and rerun analysis.R", call. = FALSE)
   }
 }
@@ -15,32 +16,116 @@ source("R/03_paths.R")
 check("sessions", n_sessions)
 check("rounds", length(rounds))
 check("taps", nrow(data))
+check("repeated_taps", sum(repeated))
+check("sessions_with_repeats", sum(repeats_per_session > 0))
+check("edge_uniform", integrate(function(t) (1 - 2 * t)^2, 0, 0.5)$value)
+check("edge_mean", mean(session_edge))
+check("edge_above_uniform", sum(session_edge > 1/6))
+check("spacing_greater", sum(nn_difference > 0))
+check("spacing_increase_pct", 100 * (mean_nn_visible / mean_nn_hidden - 1))
 check("spacing_difference", mean(nn_difference))
 check("spacing_lower_95", spacing_ci[1])
 check("spacing_upper_95", spacing_ci[2])
+check("mean_step", mean(round_paths$observed_step))
+check("random_order_mean", mean(round_paths$expected_step))
 check("mean_gap", mean(session_gap))
+check("shorter", sum(session_gap < 0))
+check("longer", sum(session_gap > 0))
+check("order_sd_theory", order_null_sd)
 
-# All six labelled orders of three taps, two at the same location.
+# Enumerate small rounds, including distinct labels at the same location.
+# Each order is equally likely, so divide by n! when computing the variance.
+check_orders <- function(d) {
+  n <- nrow(d)
+  grid <- as.matrix(expand.grid(rep(list(seq_len(n)), n)))
+  orders <- grid[apply(grid, 1, anyDuplicated) == 0, , drop = FALSE]
+  steps <- apply(orders, 1, function(i) mean_step(d[i, ]))
+  stopifnot(length(steps) == factorial(n),
+            abs(mean(steps) - expected_step(d)) < 1e-12,
+            abs(mean((steps - mean(steps))^2) - step_variance(d)) < 1e-12)
+}
 toy <- data.frame(x = c(0, 0, 1), y = c(0, 0, 0))
-orders <- rbind(c(1,2,3), c(1,3,2), c(2,1,3), c(2,3,1), c(3,1,2), c(3,2,1))
-steps <- apply(orders, 1, function(i) mean_step(toy[i, ]))
-stopifnot(abs(mean_nearest(toy) - 1/3) < 1e-12,
-          abs(mean(steps) - expected_step(toy)) < 1e-12)
+stopifnot(abs(mean_nearest(toy) - 1/3) < 1e-12)
+check_orders(toy)
+check_orders(rbind(toy, data.frame(x = 0, y = 1)))
+check_orders(data.frame(x = c(0, 0.2, 1, 0.4, 1), y = c(0, 0.3, 0.5, 1, 1)))
+check_orders(toy[c(1, 1, 1), ])
 
-# Use the least-squares deletion identity to check all held-out errors
-# independently of the refitting loop in R/07_prediction.R.
+# Check the expected match count by considering every possible pairing.
 pairs <- with(round_paths, tapply(step_gap, list(session, mode), mean))
 V <- pairs[, "visible"]
 H <- pairs[, "hidden"]
+check("both_shorter", sum(V < 0 & H < 0))
+check("both_longer", sum(V > 0 & H > 0))
+check("same_sign", sum(V * H > 0))
+check("expected_same_sign", sum(outer(V, H) > 0) / n_sessions)
+check("visible_shorter", sum(V < 0))
+check("hidden_shorter", sum(H < 0))
+check("visible_longer", sum(V > 0))
+check("hidden_longer", sum(H > 0))
+check("pearson", cor(V, H))
+check("spearman", cor(rank(V), rank(H)))
+check("pairing_sd_theory", 1 / sqrt(n_sessions - 1))
+check("step_gap_difference", mean(V - H))
+check("step_gap_difference", saved["observed_step_difference"] - saved["expected_step_difference"])
+
+keep <- names(repeats_per_session)[repeats_per_session == 0]
+check("no_repeats_n", length(keep))
+check("no_repeats_spacing_greater", sum(nn_difference[keep] > 0))
+if (length(keep)) {
+  check("no_repeats_spacing_difference", mean(nn_difference[keep]))
+  check("no_repeats_mean_gap", mean(session_gap[keep]))
+}
+if (length(keep) >= 2) check("no_repeats_r", cor(V[keep], H[keep]))
+
+# Use the least-squares deletion identity to check held-out errors
+# independently of the refitting loop in R/07_prediction.R.
 fit <- lm(H ~ V)
 regression <- residuals(fit) / (1 - hatvalues(fit))
 direct <- H - V
 baseline <- H - (sum(H) - H) / (n_sessions - 1)
 rmse <- function(errors) sqrt(mean(errors^2))
-check("pearson", cor(V, H))
-check("step_gap_difference", mean(V - H))
 check("baseline_rmse", rmse(baseline))
 check("model_rmse", rmse(regression))
 check("direct_rmse", rmse(direct))
+check("rmse_reduction_pct", 100 * (1 - rmse(regression) / rmse(baseline)))
+check("model_mae", mean(abs(regression)))
+check("baseline_mae", mean(abs(baseline)))
+check("direct_mae", mean(abs(direct)))
+check("model_closer", sum(abs(regression) < abs(baseline)))
+check("direct_closer", sum(abs(direct) < abs(baseline)))
 check("direct_beats_model", sum(abs(direct) < abs(regression)))
-cat("Spacing, path and prediction checks passed.\n")
+
+for (test in c("order", "pairing")) {
+  b <- saved[paste0(test, "_extreme")]
+  B <- saved[paste0(test, "_draws")]
+  stopifnot(b >= 0, b <= B, B > 0, b == floor(b), B == floor(B))
+  check(paste0(test, "_p"), (b + 1) / (B + 1))
+}
+cat("Spacing, order, sign agreement and prediction checks passed.\n")
+
+if ("--full" %in% commandArgs(trailingOnly = TRUE)) {
+  source("R/04_permutations.R")
+  # Include both tails and ties, even when no draw is strictly more extreme.
+  stopifnot(permutation_test(c(-2, 2, 0, -3), -2)$p == 4/5,
+            permutation_test(c(1, 2, 3), 4)$p == 1/4,
+            permutation_test(rep(0, 5), 0)$p == 1)
+  source("R/05_fingerprint.R")
+  source("R/06_robustness.R")
+  check("order_draws", length(G_global_sim))
+  check("order_extreme", sum(abs(G_global_sim) >= abs(G_global_obs) - 1e-12))
+  check("order_sd", sd(G_global_sim))
+  check("pairing_draws", length(r_sim))
+  check("pairing_extreme", sum(abs(r_sim) >= abs(r_pearson) - 1e-12))
+  check("pairing_sd", sd(r_sim))
+  check("flagged_sessions", length(flagged_sessions))
+  check("bootstrap_draws", B_boot)
+  check("pearson_lower_95", robustness$lower_95[1])
+  check("pearson_upper_95", robustness$upper_95[1])
+  for (measure in rownames(feedback)) {
+    for (field in colnames(feedback)) {
+      check(paste(measure, field, sep = "_"), feedback[measure, field])
+    }
+  }
+  cat("Permutation and paired bootstrap checks passed.\n")
+}
