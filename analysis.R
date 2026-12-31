@@ -1,4 +1,3 @@
-# Scatter | MATH2731 individual extension
 # Run this file once to read the current CSVs and rebuild all results and plots.
 # In RStudio use Source. From a terminal use Rscript analysis.R.
 
