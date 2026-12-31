@@ -36,7 +36,7 @@ source(file.path(script_dir, "07_prediction.R"), local = TRUE)
 source(file.path(script_dir, "exclusions.R"), local = TRUE)
 excluded <- read.csv(file.path(project_dir, "sensitivity", "excluded_totals.csv"))
 included <- session_totals(nn_difference, gap_visible, gap_hidden)
-restored <- restore_exclusions(included, excluded)
+restored <- restore_exclusions(included, excluded, length(flagged_sessions))
 cat("\nSensitivity to restoring the excluded sessions\n")
 print(round(restored, 5))
 omit_one_r <- vapply(seq_len(n_sessions), function(i) {

@@ -90,7 +90,7 @@ Spacing was greater with visible dots in 84 of the 94 sessions without repeats. 
 
 The [pooling calculation](R/exclusions.R) uses a single row of totals for the three excluded returns. It combines the session count, sum of spacing differences, sums and squared sums of each score, and sum of their products. These totals let readers reproduce the 110-session row. The three original CSVs were removed from `results/` during review and remain in earlier Git history.
 
-With the three excluded CSVs in a separate directory, run `Rscript --vanilla sensitivity/verify.R /path/to/excluded-directory` to check the exclusion rule, test for duplicates and compare the pooled estimates with a direct calculation from all 110 returns. Keep those CSVs outside `results/` to avoid counting them twice.
+With the three excluded CSVs in a separate directory, run `Rscript --vanilla sensitivity/verify.R /path/to/excluded-directory` to check the exclusion rule, test for duplicates and compare the pooled estimates with a direct calculation from all 110 returns. If any file in `results/` meets the exclusion rule, the primary analysis still runs but the pooled estimates are withheld to prevent double counting.
 
 </details>
 

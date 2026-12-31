@@ -7,7 +7,15 @@ session_totals <- function(spacing_difference, visible, hidden) {
              sum_v2 = sum(visible^2), sum_h2 = sum(hidden^2), sum_vh = sum(visible * hidden))
 }
 
-restore_exclusions <- function(included, excluded) {
+restore_exclusions <- function(included, excluded, n_flagged = 0L) {
+  # Aggregate totals cannot identify overlap. Every original exclusion
+  # meets the flagging rule, so only pool when the current inputs are clear.
+  if (n_flagged > 0) {
+    warning("Skipped pooling. Check flagged sessions in results/ for overlap with exclusions.",
+            call. = FALSE)
+    return(c(restored_n = NA_real_, restored_spacing_difference = NA_real_,
+             restored_mean_gap = NA_real_, restored_r = NA_real_))
+  }
   stopifnot(identical(names(included), names(excluded)), nrow(excluded) == 1,
             all(is.finite(as.matrix(excluded))), excluded$n > 0,
             excluded$n == floor(excluded$n))
