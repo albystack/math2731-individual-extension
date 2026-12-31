@@ -31,6 +31,18 @@ source(file.path(script_dir, "04_permutations.R"), local = TRUE)
 source(file.path(script_dir, "05_fingerprint.R"), local = TRUE)
 source(file.path(script_dir, "06_robustness.R"), local = TRUE)
 source(file.path(script_dir, "07_prediction.R"), local = TRUE)
+
+# Keep the excluded returns separate from all primary estimates and figures.
+source(file.path(script_dir, "exclusions.R"), local = TRUE)
+excluded <- read.csv(file.path(project_dir, "sensitivity", "excluded_totals.csv"))
+included <- session_totals(nn_difference, gap_visible, gap_hidden)
+restored <- restore_exclusions(included, excluded)
+cat("\nSensitivity to restoring the excluded sessions\n")
+print(round(restored, 5))
+omit_one_r <- vapply(seq_len(n_sessions), function(i) {
+  cor(gap_visible[-i], gap_hidden[-i])
+}, numeric(1))
+
 source(file.path(script_dir, "08_figures.R"), local = TRUE)
 
 # Keep the unrounded estimates behind the text and charts together.
@@ -58,6 +70,7 @@ summary_values <- c(
   no_repeats_spacing_difference = if (length(no_repeats)) mean(nn_difference[no_repeats]) else NA_real_,
   no_repeats_mean_gap = if (length(no_repeats)) mean(session_gap[no_repeats]) else NA_real_,
   no_repeats_r = if (length(no_repeats) >= 2) cor(gap_visible[no_repeats], gap_hidden[no_repeats]) else NA_real_,
+  restored, omit_one_r_min = min(omit_one_r), omit_one_r_max = max(omit_one_r),
   bootstrap_draws = B_boot
 )
 for (measure in rownames(feedback)) {

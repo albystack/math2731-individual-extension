@@ -42,6 +42,12 @@
 "no_repeats_spacing_difference",0.0188224522975889
 "no_repeats_mean_gap",-0.101739598378897
 "no_repeats_r",0.875452893195147
+"restored_n",110
+"restored_spacing_difference",0.0174624291507552
+"restored_mean_gap",-0.0962611866520875
+"restored_r",0.876723064846384
+"omit_one_r_min",0.868257097336434
+"omit_one_r_max",0.885225969406694
 "bootstrap_draws",10000
 "spacing_hidden",0.102992770508045
 "spacing_visible",0.120523032972793

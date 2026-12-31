@@ -78,6 +78,23 @@ if (length(keep)) {
 }
 if (length(keep) >= 2) check("no_repeats_r", cor(V[keep], H[keep]))
 
+# Validate the pooling formula on a split of the public sessions first.
+source("R/exclusions.R")
+totals_for <- function(i) session_totals(nn_difference[i], V[i], H[i])
+part <- 1:3
+combined <- restore_exclusions(totals_for(-part), totals_for(part))
+direct_values <- c(n_sessions, mean(nn_difference), mean(session_gap), cor(V, H))
+stopifnot(isTRUE(all.equal(unname(combined), direct_values, tolerance = 1e-12)))
+excluded <- read.csv("sensitivity/excluded_totals.csv")
+restored <- restore_exclusions(totals_for(seq_len(n_sessions)), excluded)
+for (field in names(restored)) check(field, restored[field])
+omit_one <- vapply(names(V), function(id) {
+  keep <- names(V) != id
+  cor(V[keep], H[keep])
+}, numeric(1))
+check("omit_one_r_min", min(omit_one))
+check("omit_one_r_max", max(omit_one))
+
 # Use the least-squares deletion identity to check held-out errors
 # independently of the refitting loop in R/07_prediction.R.
 fit <- lm(H ~ V)
@@ -102,7 +119,7 @@ for (test in c("order", "pairing")) {
   stopifnot(b >= 0, b <= B, B > 0, b == floor(b), B == floor(B))
   check(paste0(test, "_p"), (b + 1) / (B + 1))
 }
-cat("Spacing, order, sign agreement and prediction checks passed.\n")
+cat("Spacing, order, sign agreement, sensitivity and prediction checks passed.\n")
 
 if ("--full" %in% commandArgs(trailingOnly = TRUE)) {
   source("R/04_permutations.R")
