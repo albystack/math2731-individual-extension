@@ -39,16 +39,23 @@ summary_values <- c(
   sessions = n_sessions, rounds = n_rounds, taps = nrow(data),
   repeated_taps = sum(repeated), sessions_with_repeats = sum(repeats_per_session > 0),
   flagged_sessions = length(flagged_sessions),
+  edge_uniform = expected_edge, edge_mean = observed_edge, edge_above_uniform = edge_above,
   spacing_increase_pct = nn_percentage, spacing_greater = sum(nn_difference > 0),
   mean_step = mean(round_paths$observed_step), random_order_mean = mean(round_paths$expected_step),
   mean_gap = G_global_obs, shorter = sum(session_gap < 0), longer = sum(session_gap > 0),
   order_draws = B, order_extreme = global_extreme, order_p = global_p_value,
   both_shorter = both_shorter, both_longer = both_longer, same_sign = same_direction,
+  visible_shorter = visible_shorter, hidden_shorter = hidden_shorter,
+  visible_longer = visible_longer, hidden_longer = hidden_longer,
+  expected_same_sign = expected_same_sign,
   pearson = r_pearson, pearson_lower_95 = robustness$lower_95[1],
   pearson_upper_95 = robustness$upper_95[1], spearman = r_spearman,
   pairing_draws = B_cor, pairing_extreme = cor_extreme, pairing_p = cor_p_value,
   pairing_sd = sd(r_sim), pairing_sd_theory = theoretical_cor_sd,
   no_repeats_n = length(no_repeats),
+  no_repeats_spacing_greater = sum(nn_difference[no_repeats] > 0),
+  no_repeats_spacing_difference = if (length(no_repeats)) mean(nn_difference[no_repeats]) else NA_real_,
+  no_repeats_mean_gap = if (length(no_repeats)) mean(session_gap[no_repeats]) else NA_real_,
   no_repeats_r = if (length(no_repeats) >= 2) cor(gap_visible[no_repeats], gap_hidden[no_repeats]) else NA_real_,
   bootstrap_draws = B_boot
 )
@@ -58,6 +65,7 @@ for (measure in rownames(feedback)) {
   summary_values <- c(summary_values, values)
 }
 summary_values <- c(summary_values, unlist(cv_summary[1, -1], use.names = TRUE))
+stopifnot(!anyDuplicated(names(summary_values)))
 write.csv(data.frame(metric = names(summary_values), value = unname(summary_values)),
           file.path(project_dir, "summary.csv"), row.names = FALSE)
 cat("Saved aggregate estimates in summary.csv\n")

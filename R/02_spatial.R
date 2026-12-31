@@ -1,12 +1,12 @@
 # 2. Where do people place the dots?
 
-# A uniform point in the unit square has mean distance 1/6 to the nearest edge.
+# For a uniform point, P(edge distance > t) is the area of the inner square,
+# (1 - 2t)^2 for 0 <= t <= 1/2. Integrating this probability gives 1/6.
 data$edge_distance <- with(data, pmin(x, 1 - x, y, 1 - y))
 expected_edge <- 1 / 6
 observed_edge <- mean(data$edge_distance)
 session_edge <- tapply(data$edge_distance, data$session, mean)
-edge_by_mode <- with(data, tapply(edge_distance, list(session, mode), mean))
-edge_difference <- edge_by_mode[, "visible"] - edge_by_mode[, "hidden"]
+edge_above <- sum(session_edge > expected_edge)
 
 # Exclude a tap's distance to itself. Two taps at the same position still count.
 mean_nearest <- function(d) {
@@ -39,7 +39,8 @@ mean_interval <- function(differences, B = B_boot) {
 set.seed(273108)
 spacing_ci <- mean_interval(nn_difference)
 
-cat(sprintf("\nMean edge distance: %.4f (uniform %.4f)\n", observed_edge, expected_edge))
+cat(sprintf("\nMean edge distance: %.4f (uniform %.4f). Above this benchmark: %d of %d sessions.\n",
+            observed_edge, expected_edge, edge_above, n_sessions))
 cat(sprintf("Mean spacing: %.4f visible, %.4f hidden (%+.2f%%)\n",
             mean_nn_visible, mean_nn_hidden, nn_percentage))
 cat(sprintf("Greater spacing with visible dots: %d of %d sessions\n",

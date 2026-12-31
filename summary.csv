@@ -5,6 +5,9 @@
 "repeated_taps",99
 "sessions_with_repeats",13
 "flagged_sessions",0
+"edge_uniform",0.166666666666667
+"edge_mean",0.233275352739486
+"edge_above_uniform",105
 "spacing_increase_pct",17.020866977628
 "spacing_greater",94
 "mean_step",0.312129480680944
@@ -18,6 +21,11 @@
 "both_shorter",86
 "both_longer",12
 "same_sign",98
+"visible_shorter",92
+"hidden_shorter",89
+"visible_longer",15
+"hidden_longer",18
+"expected_same_sign",79.0467289719626
 "pearson",0.8746126825136
 "pearson_lower_95",0.817748423106562
 "pearson_upper_95",0.918590777632925
@@ -28,6 +36,9 @@
 "pairing_sd",0.0971175687315252
 "pairing_sd_theory",0.0971285862357264
 "no_repeats_n",94
+"no_repeats_spacing_greater",84
+"no_repeats_spacing_difference",0.0188224522975889
+"no_repeats_mean_gap",-0.101739598378897
 "no_repeats_r",0.875452893195147
 "bootstrap_draws",10000
 "spacing_hidden",0.102992770508045

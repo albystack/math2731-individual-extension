@@ -11,7 +11,14 @@ r_spearman <- cor(gap_visible, gap_hidden, method = "spearman")
 same_direction <- sum(gap_visible * gap_hidden > 0)
 both_shorter <- sum(gap_visible < 0 & gap_hidden < 0)
 both_longer <- sum(gap_visible > 0 & gap_hidden > 0)
-consistency <- 100 * same_direction / n_sessions
+# Under a random pairing, each visible score has an equal chance of receiving
+# any hidden score. Exact zeros count as neither shorter nor longer.
+visible_shorter <- sum(gap_visible < 0)
+hidden_shorter <- sum(gap_hidden < 0)
+visible_longer <- sum(gap_visible > 0)
+hidden_longer <- sum(gap_hidden > 0)
+expected_same_sign <- (visible_shorter * hidden_shorter +
+                       visible_longer * hidden_longer) / n_sessions
 fingerprint_model <- lm(gap_hidden ~ gap_visible)
 
 # Shuffle which hidden score goes with each visible score, leaving both sets intact.
@@ -28,6 +35,7 @@ cor_sd_error <- 100 * abs(sd(r_sim) - theoretical_cor_sd) / theoretical_cor_sd
 
 cat(sprintf("\nPearson r = %.4f, Spearman rho = %.4f, permutation p = %g\n",
             r_pearson, r_spearman, cor_p_value))
-cat(sprintf("Same direction in both modes: %d of %d sessions\n", same_direction, n_sessions))
+cat(sprintf("Same direction in both modes: %d of %d sessions (%.2f expected under random pairing)\n",
+            same_direction, n_sessions, expected_same_sign))
 cat(sprintf("Shorter in both: %d. Longer in both: %d.\n", both_shorter, both_longer))
 cat(sprintf("Null SD: %.4f simulated, %.4f theoretical\n", sd(r_sim), theoretical_cor_sd))
