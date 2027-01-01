@@ -1,12 +1,11 @@
 """Join the seven silent Manim clips without re-encoding. Run ./Render.command film."""
 
-from pathlib import Path
-
 import av
 
-ROOT = Path(__file__).resolve().parent
-OUTPUT = ROOT / "media" / "TheGeometryOfHumanRandomness.mp4"
-# Durations in seconds match plan.md and narration.md.
+from video_paths import CLIPS, VIDEO
+
+OUTPUT = VIDEO / "TheGeometryOfHumanRandomness.mp4"
+# Durations in seconds match the scene plan and narration in video/script/.
 SECTIONS = [
     ("OpeningPuzzle", 25),
     ("ScatterExperiment", 30),
@@ -25,8 +24,9 @@ def assemble():
     with av.open(str(temporary), "w", options={"movflags": "+faststart"}) as film:
         track = None
         offset = 0
-        for name, seconds in SECTIONS:
-            with av.open(str(ROOT / f"{name}.mp4")) as clip:
+        for number, (name, seconds) in enumerate(SECTIONS, start=1):
+            path = CLIPS / f"{number:02d}-{name}.mp4"
+            with av.open(str(path)) as clip:
                 video = clip.streams.video[0]
                 if (clip.streams.audio or (video.width, video.height) != (1920, 1080)
                         or video.average_rate != 30 or video.frames != 30 * seconds

@@ -1,3 +1,5 @@
+.build/
 media/
 __pycache__/
 .venv/
+*.part.mp4

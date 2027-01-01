@@ -1,7 +1,7 @@
 """Section 1 of The Geometry of Human Randomness (25 seconds).
 
 Install the Typst CLI, then run these commands in the video folder
-    python3 -m pip install -r requirements.txt
+    python3 -m pip install -r src/requirements.txt
     ./Render.command
 """
 
@@ -20,8 +20,10 @@ from manim import (
     VGroup, VMobject, Wait, Write, linear, smooth,
 )
 
+from video_paths import RESULTS
+
 # Pin the example so a new submission cannot change the puzzle or its answer.
-CSV_FILE = Path(__file__).resolve().parents[1] / "results" / "scatter-S927B8832667D.csv"
+CSV_FILE = RESULTS / "scatter-S927B8832667D.csv"
 SIDE = 5.32
 RADIUS = 0.068
 GOLD = "#FFD45B"

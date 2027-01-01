@@ -1,5 +1,5 @@
 # Section 6 uses the same paired scores, shuffles and predictions as the report.
-# Run from the project root. Generated files stay in video/media.
+# Run from the project root. Generated files stay in video/.build.
 data_dir <- "results"
 source("R/01_import.R")
 source("R/02_spatial.R")
@@ -9,7 +9,7 @@ source("R/05_fingerprint.R")
 source("R/06_robustness.R")
 source("R/07_prediction.R")
 
-out <- "video/media/prediction"
+out <- "video/.build/prediction"
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 save_table <- function(table, name) {
   write.csv(table, file.path(out, name), row.names = FALSE)

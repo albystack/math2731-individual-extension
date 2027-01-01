@@ -1,7 +1,5 @@
 """Section 6, Predicting movement (3:05–4:15). Run ./Render.command 6 in video/."""
 
-from pathlib import Path
-
 import numpy as np
 from manim import (
     BLACK, BLUE_B, DOWN, GREY_B, LEFT, RIGHT, UP, WHITE,
@@ -13,9 +11,10 @@ from manim import (
 from section_01 import GOLD
 from section_03 import label
 from section_05 import session_plot
+from video_paths import BUILD
 
 
-DATA = Path(__file__).resolve().parent / "media" / "prediction"
+DATA = BUILD / "prediction"
 CENTRE = 3.25 * RIGHT
 
 

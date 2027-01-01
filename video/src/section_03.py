@@ -1,7 +1,5 @@
 """Section 3, Dot spacing (0:55–1:25). Run ./Render.command 3 in video/."""
 
-from pathlib import Path
-
 import av
 import numpy as np
 from manim import (
@@ -14,6 +12,7 @@ from manim import (
 
 from section_01 import GOLD, RADIUS, SIDE, draw_path, lettering, path_orders
 from section_02 import LEFT_PANE, RIGHT_PANE, pane, read_study
+from video_paths import BUILD, CLIPS
 
 
 def nearest_neighbours(points):
@@ -45,9 +44,9 @@ def label(source, height, position, colour=WHITE, max_width=6.45):
     return text.move_to(position)
 
 
-def previous_frame(filename="ScatterExperiment.mp4"):
+def previous_frame(filename="02-ScatterExperiment.mp4"):
     """Use a preceding section's last frame for an opening dissolve."""
-    movie = Path(__file__).with_name(filename)
+    movie = CLIPS / filename
     if not movie.exists():
         return None
     with av.open(str(movie)) as source:
@@ -205,7 +204,7 @@ class DotSpacing(Scene):
         # 1:09.3–1:15.8  Above y = x, the visible rounds were more spread out.
         higher = paired[:, 1] > paired[:, 0]
         means = paired.mean(axis=0)
-        summary = Path(__file__).parent / "media" / "spacing" / "summary.csv"
+        summary = BUILD / "spacing" / "summary.csv"
         stats = np.genfromtxt(summary, names=True, delimiter=",").view(np.recarray)
         np.testing.assert_allclose([len(paired), *means, means[1] - means[0]],
                                    [stats.sessions, stats.hidden, stats.visible, stats.difference])

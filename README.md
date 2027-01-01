@@ -100,7 +100,7 @@ With the three excluded CSVs in a separate directory, run `Rscript --vanilla sen
 
 ## Video
 
-The [scene plan](video/plan.md) and [timed narration](video/narration.md) accompany seven clips. The silent film runs for **4:45** at 1080p and 30 fps. Voiceover is separate.
+The [scene plan](video/script/plan.md) and [timed narration](video/script/narration.md) accompany seven clips. The silent film runs for **4:45** at 1080p and 30 fps. Voiceover is separate.
 
 <details>
 <summary>Rebuild the film on macOS</summary>
@@ -109,11 +109,11 @@ Install R, Python, [Manim’s system dependencies](https://docs.manim.community/
 
 ```sh
 python3 -m venv video/.venv
-video/.venv/bin/python -m pip install -r video/requirements.txt
+video/.venv/bin/python -m pip install -r video/src/requirements.txt
 ./video/Render.command all
 ```
 
-This rebuilds every scene and creates `video/media/TheGeometryOfHumanRandomness.mp4`. Git ignores this generated folder. To join existing clips without updating the statistics, use `./video/Render.command film`.
+This rebuilds every scene and creates `video/TheGeometryOfHumanRandomness.mp4`. Git ignores the temporary files in `video/.build/`. To join existing clips without updating the statistics, use `./video/Render.command film`.
 
 Tested with Python 3.9.6, Manim 0.19.0, NumPy 2.0.2, PyAV 13.1.0 and Typst 0.15.1. If the data change, rerun the analysis and full render, then check the README, report and narration against the new summary.
 

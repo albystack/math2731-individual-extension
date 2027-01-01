@@ -55,7 +55,7 @@ class TheReveal(Scene):
         letters = VGroup(*(label(f"${char}$", 0.48, centre + 3.29 * DOWN, colour)
                            for char, centre, colour in zip("AB", self.centres, self.colours)))
         question = label("Which path came from a person?", 0.62, 3.25 * UP, max_width=12.5)
-        still = previous_frame("PredictingMovement.mp4")
+        still = previous_frame("06-PredictingMovement.mp4")
         self.add(self.boxes, *self.fields, letters)
         if still is not None:
             self.add(still)

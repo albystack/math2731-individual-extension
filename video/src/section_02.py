@@ -1,7 +1,6 @@
 """Section 2, The experiment (0:25–0:55). Run ./Render.command 2 in video/."""
 
 import csv
-from pathlib import Path
 
 import numpy as np
 from manim import (
@@ -13,9 +12,9 @@ from manim import (
 )
 
 from section_01 import GOLD, RADIUS, SIDE, lettering
+from video_paths import RESULTS
 
 
-RESULTS = Path(__file__).resolve().parents[1] / "results"
 EXAMPLE = "scatter-S8E17935E6AFC.csv"  # One real session, distinct from the puzzle.
 LEFT_PANE = 3.20 * LEFT
 RIGHT_PANE = 3.20 * RIGHT

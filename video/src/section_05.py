@@ -1,7 +1,5 @@
 """Section 5, Testing the order (2:25–3:05). Run ./Render.command 5 in video/."""
 
-from pathlib import Path
-
 import numpy as np
 from manim import (
     BLACK, BLUE_B, DOWN, GREY_B, LEFT, ORIGIN, RIGHT, UP, WHITE,
@@ -13,9 +11,10 @@ from manim import (
 from section_01 import GOLD
 from section_03 import label, previous_frame
 from section_04 import pair_lengths, path, step_lengths
+from video_paths import BUILD
 
 
-DATA = Path(__file__).resolve().parent / "media" / "permutations"
+DATA = BUILD / "permutations"
 FLOOR = 1.47 * DOWN
 WIDTH = 12.1
 
@@ -124,7 +123,7 @@ class PermutationTest(Scene):
         mean = midway(f'$ overline(G)_"obs" = 1/{8*n} sum_(r=1)^({8*n}) G_r = {observed:.4f} $',
                       1.25, -2.73)
         mean[-7:].set_color(BLUE_B)
-        still = previous_frame("ExpectedStep.mp4")
+        still = previous_frame("04-ExpectedStep.mp4")
         if still is not None:
             self.add(still)
             self.play(FadeOut(still), FadeIn(boards), run_time=0.9)

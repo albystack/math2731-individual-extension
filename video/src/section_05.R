@@ -1,12 +1,12 @@
 # Section 5 uses the same two-sided test and random seed as the report.
-# Run from the project root. All generated files stay in video/media.
+# Run from the project root. All generated files stay in video/.build.
 data_dir <- "results"
 source("R/01_import.R")
 source("R/02_spatial.R")
 source("R/03_paths.R")
 source("R/04_permutations.R")
 
-out <- "video/media/permutations"
+out <- "video/.build/permutations"
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 write.csv(data.frame(gap = G_global_sim), file.path(out, "simulations.csv"), row.names = FALSE)
 write.csv(data.frame(gap = as.vector(session_gap)), file.path(out, "sessions.csv"),
