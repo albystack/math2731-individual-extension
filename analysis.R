@@ -54,7 +54,8 @@ summary_values <- c(
   edge_uniform = expected_edge, edge_mean = observed_edge, edge_above_uniform = edge_above,
   spacing_increase_pct = nn_percentage, spacing_greater = sum(nn_difference > 0),
   mean_step = mean(round_paths$observed_step), random_order_mean = mean(round_paths$expected_step),
-  mean_gap = G_global_obs, shorter = sum(session_gap < 0), longer = sum(session_gap > 0),
+  mean_gap = G_global_obs, mean_gap_lower_95 = mean_gap_ci[1], mean_gap_upper_95 = mean_gap_ci[2],
+  shorter = sum(session_gap < 0), longer = sum(session_gap > 0),
   order_draws = B, order_extreme = global_extreme, order_p = global_p_value,
   order_sd = sd(G_global_sim), order_sd_theory = order_null_sd,
   both_shorter = both_shorter, both_longer = both_longer, same_sign = same_direction,
@@ -71,6 +72,8 @@ summary_values <- c(
   no_repeats_mean_gap = if (length(no_repeats)) mean(session_gap[no_repeats]) else NA_real_,
   no_repeats_r = if (length(no_repeats) >= 2) cor(gap_visible[no_repeats], gap_hidden[no_repeats]) else NA_real_,
   restored, omit_one_r_min = min(omit_one_r), omit_one_r_max = max(omit_one_r),
+  round_one_mean_gap = round_one_mean_gap, later_mean_gap = later_mean_gap,
+  omit_first_round_r = omit_first_round_r,
   bootstrap_draws = B_boot
 )
 for (measure in rownames(feedback)) {

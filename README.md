@@ -45,7 +45,9 @@ Rscript --vanilla tests/checks.R
 
 The first command reads the 107 [session files](results/), rebuilds [summary.csv](summary.csv) and generates all ten [figures](figures/). The separate [excluded group totals](sensitivity/excluded_totals.csv) are used only for the sensitivity check below. All simulations use fixed seeds.
 
-The second command checks the saved results without writing files. It enumerates small examples to verify the random-order mean and variance and checks the held-out predictions independently. To replay both permutation tests and the paired bootstrap intervals as well, run `Rscript --vanilla tests/checks.R --full`.
+The [mean gap interval and first-round comparison](R/06_robustness.R) appear in the console and in `summary.csv` automatically. The extra commands printed in the report let you repeat them separately.
+
+The second command checks the saved results without writing files. It enumerates small examples to verify the random-order mean and variance, checks the mean gap interval and first-round comparison, and verifies the held-out predictions independently. To replay both permutation tests and the remaining bootstrap intervals, run `Rscript --vanilla tests/checks.R --full`.
 
 The report uses **03, 06 and 07**, in that order. Figures 01–02 show locations, 04–05 illustrate individual paths and a single-round test, and 08–10 cover correlation, sensitivity and prediction.
 
@@ -62,7 +64,7 @@ Our group project simulated height differences under a common-mean model. Here, 
 2. **Steps.** Each pair of labelled taps has a 2/20 chance of being consecutive in a random order, even if locations coincide. The exact expected mean step is the average of the 190 pairwise distances. [The path calculations](R/03_paths.R) also give the variance for the normal curve in Figure 06.
 3. **Order test.** Hold the locations fixed and independently shuffle the taps within each round. None of 9,999 simulated mean gaps was as far from zero as the observed one. Including the observation once gives a two-sided Monte Carlo p-value of 0.0001.
 4. **Pairing test.** Under random pairing, the expected number of matching signs is (92 × 89 + 15 × 18) / 107. To use the magnitudes too, I shuffled hidden scores across sessions 99,999 times, keeping visible scores fixed. The two-sided p-value of 0.00001 tests Pearson’s correlation.
-5. **Intervals.** Treat sessions as independent and resample whole sessions with replacement 10,000 times. This keeps all eight rounds together and preserves the pairing. The interval endpoints are the 2.5th and 97.5th percentiles.
+5. **Intervals.** Treat sessions as independent and resample whole sessions with replacement 10,000 times. This keeps all eight rounds together and preserves the pairing. The 2.5th and 97.5th percentiles give a 95% interval of **−0.11580 to −0.08068** for the overall mean gap of −0.09840. This measures sampling uncertainty across sessions. The order test measures variation from shuffling the same dots.
 
 </details>
 
@@ -78,7 +80,7 @@ After inspecting the early returns, I excluded three sessions with at most three
 </details>
 
 <details>
-<summary>How much did repeats and exclusions affect the findings?</summary>
+<summary>How much did repeats, exclusions and the first round affect the findings?</summary>
 
 | Sessions | Visible minus hidden spacing | Mean step gap | Pearson’s r |
 | --- | ---: | ---: | ---: |
@@ -87,6 +89,8 @@ After inspecting the early returns, I excluded three sessions with at most three
 | All returns including the three exclusions (110) | +0.01746 | −0.09626 | 0.8767 |
 
 Spacing was greater with visible dots in 84 of the 94 sessions without repeats. Omitting each of the 107 included sessions in turn gave correlations from 0.8683 to 0.8852.
+
+The mean step gap was −0.0610 in round one and −0.1037 in rounds two to eight. As an exploratory check, I dropped the first round from each session and recalculated both condition scores. Their correlation remained high at **0.8681**, compared with 0.8746 using all eight rounds.
 
 The [pooling calculation](R/exclusions.R) uses a single row of totals for the three excluded returns. It combines the session count, sum of spacing differences, sums and squared sums of each score, and sum of their products. These totals let readers reproduce the 110-session row. The three original CSVs were removed from `results/` during review and remain in earlier Git history.
 

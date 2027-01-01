@@ -69,6 +69,29 @@ check("pairing_sd_theory", 1 / sqrt(n_sessions - 1))
 check("step_gap_difference", mean(V - H))
 check("step_gap_difference", saved["observed_step_difference"] - saved["expected_step_difference"])
 
+# Rebuild the overall gap from the two equally weighted condition scores.
+# Each sampled index must select both scores from the same session.
+set.seed(273111)
+gap_draws <- replicate(B_boot, {
+  i <- sample.int(n_sessions, replace = TRUE)
+  mean((V[i] + H[i]) / 2)
+})
+check("mean_gap_lower_95", quantile(gap_draws, 0.025))
+check("mean_gap_upper_95", quantile(gap_draws, 0.975))
+
+# Independently remove the first round from each session, whichever mode came first.
+per_session <- split(round_paths, round_paths$session)
+round_check <- vapply(per_session, function(d) {
+  d <- d[order(d$round), ]
+  remaining <- d[-1, ]
+  c(first = d$step_gap[1], later = mean(remaining$step_gap),
+    visible = mean(remaining$step_gap[remaining$mode == "visible"]),
+    hidden = mean(remaining$step_gap[remaining$mode == "hidden"]))
+}, numeric(4))
+check("round_one_mean_gap", mean(round_check["first", ]))
+check("later_mean_gap", mean(round_check["later", ]))
+check("omit_first_round_r", cor(round_check["visible", ], round_check["hidden", ]))
+
 keep <- names(repeats_per_session)[repeats_per_session == 0]
 check("no_repeats_n", length(keep))
 check("no_repeats_spacing_greater", sum(nn_difference[keep] > 0))

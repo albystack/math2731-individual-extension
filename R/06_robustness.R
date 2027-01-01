@@ -1,4 +1,4 @@
-# 6. How sensitive is the correlation to repeated taps?
+# 6. How uncertain are the estimates, and how sensitive are they to the data used?
 
 # 6.1 Define the comparison groups using tap locations alone
 # The first tap at each location counts once per round. A location
@@ -106,3 +106,21 @@ stopifnot(isTRUE(all.equal(unname(feedback["observed_step", "difference"] -
                            unname(feedback["step_gap", "difference"]))))
 cat("\nFeedback effects (visible minus hidden), 95% paired bootstrap intervals\n")
 print(round(feedback, 5))
+
+# 6.5 Resample whole sessions to estimate uncertainty in the overall mean gap.
+# The order shuffles in section 4 instead hold the observed locations fixed.
+set.seed(273111)
+mean_gap_ci <- mean_interval(session_gap)
+cat(sprintf("\nMean step gap: %.5f (95%% session bootstrap CI [%.5f, %.5f])\n",
+            mean(session_gap), mean_gap_ci[1], mean_gap_ci[2]))
+
+# 6.6 Exploratory check for a different pattern in the first round.
+# The first round can be in either mode. Recompute each session's two
+# scores using the three remaining rounds in one mode and four in the other.
+round_one_mean_gap <- mean(round_paths$step_gap[round_paths$round == 1])
+later_rounds <- subset(round_paths, round > 1)
+later_mean_gap <- mean(later_rounds$step_gap)
+later_scores <- with(later_rounds, tapply(step_gap, list(session, mode), mean))
+omit_first_round_r <- cor(later_scores[, "visible"], later_scores[, "hidden"])
+cat(sprintf("Mean gap in round 1: %.4f, rounds 2-8: %.4f. Pearson r without round 1: %.4f\n",
+            round_one_mean_gap, later_mean_gap, omit_first_round_r))

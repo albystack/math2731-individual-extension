@@ -13,6 +13,8 @@
 "mean_step",0.312129480680944
 "random_order_mean",0.410528041826593
 "mean_gap",-0.0983985611456482
+"mean_gap_lower_95",-0.115804677757696
+"mean_gap_upper_95",-0.080683303793847
 "shorter",90
 "longer",17
 "order_draws",9999
@@ -48,6 +50,9 @@
 "restored_r",0.876723064846384
 "omit_one_r_min",0.868257097336434
 "omit_one_r_max",0.885225969406694
+"round_one_mean_gap",-0.0609676533692013
+"later_mean_gap",-0.103745833685141
+"omit_first_round_r",0.868050362452719
 "bootstrap_draws",10000
 "spacing_hidden",0.102992770508045
 "spacing_visible",0.120523032972793
